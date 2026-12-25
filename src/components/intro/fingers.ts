@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { HANDS } from "./play";
+import { BALL_R } from "./timeline";
 
 /**
  * Fingers are posed here rather than in the recorded movements, which have none. Each person gets
@@ -27,6 +29,9 @@ const POSES = {
   run: { bend: [[36, 54, 28], [42, 58, 30], [46, 60, 31], [48, 58, 31]], fan: [0, 0, 0, 0], thumb: [18, 20, 22], out: -2, life: 0.3 },
   reach: { bend: [[-4, 6, 4], [-2, 8, 5], [1, 11, 6], [6, 15, 8]], fan: [7, 1, -5, -12], thumb: [-6, 4, 4], out: 15, life: 0.15 },
   cup: { bend: [[10, 20, 12], [12, 20, 12], [13, 21, 13], [15, 23, 14]], fan: [12, 3, -7, -17], thumb: [6, 14, 12], out: 20, life: 0 },
+  dribble: { bend: [[6, 14, 8], [6, 14, 8], [8, 16, 9], [12, 18, 10]], fan: [10, 2, -6, -14], thumb: [2, 8, 8], out: 16, life: 0.15 },
+  fist: { bend: [[58, 78, 40], [62, 82, 42], [64, 84, 42], [64, 82, 42]], fan: [0, 0, 0, 0], thumb: [26, 30, 30], out: -4, life: 0.1 },
+  snap: { bend: [[28, 16, 10], [34, 18, 11], [40, 22, 13], [44, 26, 15]], fan: [5, 1, -3, -8], thumb: [8, 12, 12], out: 8, life: 0.2 },
 } satisfies Record<string, Pose>;
 
 type Name = keyof typeof POSES;
@@ -54,6 +59,7 @@ const STANCE: Record<string, [Name, Name]> = {
 
 function keysFor(clip: string, side: 0 | 1): Keys {
   const [move, who] = clip.split("_");
+  if (move === "play") return HANDS[who][side] as Keys;
   if (move === "down") return [[0, "rest"], [0.35, "rest"], [1.45, STANCE[who][side]]];
   if (move === "stance") return [[0, STANCE[who][side]]];
   if (clip.startsWith("burst")) return [[0, "soft"], [0.5, "run"]];
@@ -77,7 +83,8 @@ function sample(keys: Keys, t: number, weight: number, out: Float32Array) {
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
 
 type Joint = { bone: THREE.Object3D; bend: THREE.Vector3; fan: THREE.Vector3 };
-type Hand = { fingers: Joint[][]; thumb: Joint[]; own: number[]; phase: number[] };
+/** `roots` are where the fingers and then the thumb start, and `palm` is the middle of it, seen from the wrist. */
+type Hand = { wrist: THREE.Object3D; roots: THREE.Vector3[]; palm: THREE.Vector3; fingers: Joint[][]; thumb: Joint[]; own: number[]; phase: number[] };
 
 /** Works out which way each finger folds from where its joints sit at rest. */
 function readHand(root: THREE.Object3D, side: "Left" | "Right", random: () => number): Hand | null {
@@ -109,7 +116,55 @@ function readHand(root: THREE.Object3D, side: "Left" | "Right", random: () => nu
   // This hand's own habits: every joint sits a little differently, and no two hands match.
   const tight = (random() - 0.5) * 12;
   const own = Array.from({ length: SIZE }, (_, k) => (k < 12 ? tight * [0.8, 1, 0.5][k % 3] + (random() - 0.5) * 9 : k < 16 ? (random() - 0.5) * 4 : (random() - 0.5) * 8));
-  return { fingers, thumb, own, phase: Array.from({ length: 8 }, () => random() * 20) };
+  const roots = [...FINGERS, "Thumb"].map((f) => at(`${f}1`));
+  return { wrist, roots, palm: index.clone().add(little).multiplyScalar(0.36), fingers, thumb, own, phase: Array.from({ length: 8 }, () => random() * 20) };
+}
+
+const [centre, joint, tip, probe, reach] = Array.from({ length: 5 }, () => new THREE.Vector3());
+const [arm, bent, best, fanned] = Array.from({ length: 4 }, () => new THREE.Quaternion());
+/** Half the thickness of a finger at each joint, plus a hair so skin and leather never fight. */
+const FLESH = [0.0165, 0.0155, 0.0145];
+const { smoothstep } = THREE.MathUtils;
+
+/**
+ * Lays a finger on the ball. Each joint in turn bends as far as its pose asks, or stops where the
+ * finger meets the surface. A hand that is holding the ball curls on until it touches.
+ */
+function touch(joints: Joint[], root: THREE.Vector3, hold: number, wide: number) {
+  joint.copy(root);
+  arm.identity();
+  joints.forEach((j, n) => {
+    const next = joints[n + 1]?.bone.position;
+    // The last joint has nothing after it, so its tip is judged from the one before.
+    if (next) reach.copy(next);
+    else reach.copy(j.bone.position).multiplyScalar(0.95);
+    // Split the pose into the sideways fan, which stays, and the bend, which gives.
+    fanned.copy(j.bone.quaternion);
+    const at = (extra: number) => {
+      bent.setFromAxisAngle(j.bend, extra).premultiply(fanned).premultiply(arm);
+      return tip.copy(reach).applyQuaternion(bent).add(joint);
+    };
+    const gap = (extra: number) => {
+      const end = at(extra);
+      let least = Infinity;
+      for (const u of n ? [0.35, 0.7, 1] : [0.6, 1]) least = Math.min(least, probe.copy(joint).lerp(end, u).distanceTo(centre) - BALL_R - FLESH[n] * wide);
+      return least;
+    };
+    let most = hold * [0.5, 0.6, 0.45][n];
+    if (gap(most) < 0) {
+      let least = -1.25;
+      for (let i = 0; i < 11; i++) {
+        const mid = (least + most) / 2;
+        if (gap(mid) < 0) most = mid;
+        else least = mid;
+      }
+      most = least;
+    }
+    best.setFromAxisAngle(j.bend, most);
+    j.bone.quaternion.multiply(best);
+    joint.copy(at(most));
+    arm.copy(bent);
+  });
 }
 
 export type HandLayer = { clip: string; weight: number; time: number };
@@ -126,7 +181,7 @@ export function createFingers(root: THREE.Object3D, seed: number) {
   const turn = new THREE.Quaternion();
   const rad = THREE.MathUtils.DEG2RAD;
 
-  return (layers: HandLayer[], now: number) => {
+  return (layers: HandLayer[], now: number, ball: THREE.Vector3) => {
     hands.forEach((hand, side) => {
       if (!hand) return;
       pose.fill(0);
@@ -156,6 +211,14 @@ export function createFingers(root: THREE.Object3D, seed: number) {
       hand.thumb.forEach((j, n) => {
         j.bone.quaternion.setFromAxisAngle(j.bend, (pose[16 + n] + hand.own[16 + n] * habit * 0.6 + drift - (n ? 0 : pose[19])) * rad);
       });
+      // Only a hand that is near the ball needs to know about it.
+      hand.wrist.updateWorldMatrix(true, false);
+      hand.wrist.worldToLocal(centre.copy(ball));
+      const away = centre.distanceTo(hand.palm) - BALL_R;
+      if (away > 0.25) return;
+      const hold = 1 - smoothstep(away, 0.035, 0.07);
+      hand.fingers.forEach((joints, f) => touch(joints, hand.roots[f], hold, 1));
+      touch(hand.thumb, hand.roots[4], hold * 0.6, 1.2);
     });
   };
 }

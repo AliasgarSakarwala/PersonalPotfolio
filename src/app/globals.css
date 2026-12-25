@@ -31,14 +31,75 @@ body {
   color: var(--background);
 }
 
+/* The whole site is one scroll: the play, the page, then the play again. The court stays pinned. */
+
+.roll {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  outline: none;
+}
+
+.roll[data-free] {
+  overflow-y: auto;
+}
+
+/* Until the ball is tapped, a swipe starts the game rather than moving anything. */
+.roll:not([data-free]) {
+  touch-action: pan-x;
+}
+
+.roll-length {
+  position: relative;
+}
+
+/* Both are black when they swap, so nobody sees it. */
+.roll[data-side="page"] .intro {
+  z-index: 0;
+}
+
+.roll-cut {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--background);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms ease-out;
+}
+
+.roll-cut[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 220ms;
+}
+
+/* The ball's own shadow, closing in from the edges as it comes up to the eyes. */
+.intro-dark,
+.about-shut {
+  --open: calc((1 - var(--shut, 0)) * 82%);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(6 7 11 / calc(var(--shut, 0) * var(--shut, 0) * 1.15 - 0.15)) 0%, rgb(6 7 11 / calc(var(--shut, 0) * 1.02)) var(--open), var(--background) calc(var(--open) + 26%));
+  opacity: calc(var(--shut, 0) * 8);
+  pointer-events: none;
+}
+
+.intro-dark[data-flat] {
+  background: var(--background);
+  opacity: var(--shut, 0);
+}
+
 /* Intro */
 
 .intro {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   height: 100dvh;
-  min-height: 18rem;
   overflow: hidden;
-  touch-action: pan-x;
+  background: var(--background);
 }
 
 .intro-scene {
@@ -63,7 +124,7 @@ body {
   transition: opacity 700ms ease 250ms;
 }
 
-.intro:is([data-phase="countdown"], [data-phase="tip"], [data-phase="live"]) .intro-sign {
+.intro:not([data-phase="loading"], [data-phase="plain"]) .intro-sign {
   opacity: 0;
 }
 
@@ -98,8 +159,58 @@ body {
   inset-inline: 1.25rem;
   bottom: max(1.75rem, env(safe-area-inset-bottom), 4dvh);
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   justify-content: center;
   animation: arrive 500ms var(--ease-out) both;
+}
+
+/* Out of the way while the play is moving. */
+.intro-live > * {
+  transition: opacity 260ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.intro:not([data-idle]) .intro-live:not(:focus-within, :hover) > * {
+  opacity: 0;
+}
+
+.intro-hint {
+  display: flex;
+  flex-basis: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.75rem;
+  text-shadow: 0 1px 0.75rem rgb(0 0 0 / 0.9), 0 0 0.25rem rgb(0 0 0 / 0.7);
+}
+
+.intro-hint img {
+  width: 1.75rem;
+  height: 1.75rem;
+  animation: dribble 560ms cubic-bezier(0.3, 0, 0.7, 1) infinite alternate;
+}
+
+.with-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .with-wheel {
+    display: none;
+  }
+
+  .with-touch {
+    display: inline;
+  }
+}
+
+@keyframes dribble {
+  from {
+    transform: translateY(-1.1rem);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
 }
 
 .plate.intro-skip {
@@ -249,6 +360,426 @@ body {
   to {
     opacity: 0;
     transform: translateY(1.5rem);
+  }
+}
+
+/* The page about Aliasgar. It is part of the same scroll, and starts and ends completely black. */
+
+.about {
+  position: relative;
+  z-index: 1;
+  /* Slides up under the pinned court, so its top is already in place when the lights come on. */
+  margin-top: -100dvh;
+  background: #fff;
+  color: #0b1130;
+}
+
+.about section {
+  position: relative;
+  padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+}
+
+.about :is(h2, h3, h4) {
+  text-wrap: balance;
+  outline: none;
+}
+
+.about h3 {
+  font-size: clamp(2.25rem, 6.4vw, 6.5rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.about-ball {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.about-ball > div,
+.about-ball img {
+  width: 100%;
+  height: 100%;
+}
+
+.about-shut {
+  position: fixed;
+  z-index: 3;
+}
+
+.plate.about-back {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1.25rem, env(safe-area-inset-right));
+  z-index: 4;
+}
+
+/* A line that is waiting for his own words. */
+.about-draft {
+  max-width: 34rem;
+  padding: 1rem 1.25rem;
+  border: 2px dashed currentcolor;
+  border-radius: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.about-slot {
+  position: absolute;
+  aspect-ratio: 1;
+}
+
+.about .about-hello,
+.about .about-end {
+  padding: 0;
+  background: var(--background);
+  color: #fff;
+}
+
+/* Tall, so there is scroll to spend on the lights while the screen itself stays put. */
+.about-hello {
+  height: 290dvh;
+}
+
+.about-end {
+  height: 270dvh;
+}
+
+.about :is(.about-hello, .about-end) > div {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+  overflow: clip;
+}
+
+.about :is(.about-hello, .about-end) > div > :not(.about-flood, .about-slot) {
+  position: relative;
+}
+
+.about .about-flood {
+  position: absolute;
+  inset: 0;
+  background: #1029a0;
+  clip-path: var(--flood, circle(0));
+}
+
+.about-hello > div {
+  justify-content: flex-end;
+  padding-bottom: clamp(2rem, 6dvh, 4.5rem);
+}
+
+.about-hello h2 {
+  margin-left: -0.05em;
+  font-size: min(18.6vw, 62dvh);
+  font-weight: 850;
+  font-stretch: 112%;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+/* Dark bulbs until the ball has rolled past. */
+.about-hello [data-letter] {
+  display: inline-block;
+  color: #12162a;
+  transition: color 160ms ease-out;
+}
+
+.about-hello [data-letter][data-on] {
+  color: #fff;
+  animation: strike 240ms steps(1);
+}
+
+@keyframes strike {
+  0% {
+    color: #ffdca0;
+  }
+  28% {
+    color: #3a2f22;
+  }
+  46% {
+    color: #ffe9c6;
+  }
+}
+
+/* An empty box that sits on the line the letters stand on. */
+.about-floor {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+.about-hello p {
+  max-width: 27ch;
+  margin-top: clamp(1rem, 3dvh, 2rem);
+  font-size: clamp(1.375rem, 2.3vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: var(--said, 0);
+  transform: translateY(calc((1 - var(--said, 0)) * 1rem));
+}
+
+.about .about-hello .about-slot {
+  position: absolute;
+  top: clamp(5.5rem, 13dvh, 9rem);
+  right: 12vw;
+  width: min(34vw, 40dvh);
+}
+
+.about-ask {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2.5rem, 7dvh, 5rem);
+  min-height: 100dvh;
+  padding-block: 7rem;
+}
+
+.about-big {
+  max-width: 17ch;
+  font-size: clamp(2.5rem, 8.2vw, 8.75rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.about-last {
+  white-space: nowrap;
+}
+
+/* The ball lands as the full stop. */
+.about-stop {
+  display: inline-block;
+  width: 0.24em;
+  height: 0.24em;
+  margin-left: 0.07em;
+}
+
+.about-route {
+  height: 260dvh;
+  background: var(--clay);
+  color: #170c04;
+}
+
+.about-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 4dvh, 3rem);
+  height: 100dvh;
+  min-height: 34rem;
+  padding-block: 5rem 2rem;
+}
+
+.about-board {
+  position: relative;
+}
+
+.about-wide,
+.about-tall {
+  position: relative;
+}
+
+.about-tall {
+  display: none;
+}
+
+.about-lines {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.about-court {
+  stroke: rgb(255 255 255 / 0.42);
+  stroke-width: 5;
+}
+
+.about-plan {
+  stroke: rgb(23 12 4 / 0.28);
+  stroke-width: 6;
+  stroke-dasharray: 2 18;
+}
+
+.about-run {
+  stroke: #1029a0;
+  stroke-width: 9;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--drawn, 0));
+}
+
+.about-marks {
+  stroke: #170c04;
+  stroke-width: 7;
+}
+
+.about-puck {
+  position: absolute;
+  width: clamp(2.5rem, 5.4vw, 5rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.about-place {
+  position: absolute;
+  width: min(24rem, 30vw);
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: opacity 420ms var(--ease-out), transform 520ms var(--ease-out);
+}
+
+.about-place[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.about-place:nth-of-type(3) {
+  top: 88%;
+  left: 5%;
+}
+
+.about-place:nth-of-type(4) {
+  top: 74%;
+  right: 0;
+}
+
+.about-place h4 {
+  font-size: clamp(1.375rem, 2vw, 2rem);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.about-place p {
+  margin-top: 0.5rem;
+  font-size: clamp(1rem, 1.2vw, 1.1875rem);
+  line-height: 1.45;
+}
+
+.about-two {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100dvh;
+  padding-block: 8rem clamp(2rem, 8dvh, 5rem);
+  overflow: clip;
+  background: #06070b;
+  color: #fff;
+}
+
+.about-two > img {
+  object-fit: cover;
+  object-position: 42% 30%;
+}
+
+.about-two::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(6 7 11 / 0.9), rgb(6 7 11 / 0) 62%);
+}
+
+.about-two > div {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.about-two .about-slot {
+  top: clamp(5.5rem, 15dvh, 9rem);
+  left: clamp(1.25rem, 4.5vw, 5rem);
+  width: clamp(4.5rem, 9vw, 9rem);
+}
+
+.about-end > div {
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 4dvh, 2.5rem);
+  text-align: center;
+}
+
+.about-end :is(h3, p) {
+  opacity: var(--said, 1);
+}
+
+.about-end p {
+  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-weight: 500;
+}
+
+.about .about-end .about-slot {
+  position: static;
+  flex: none;
+  width: min(44vw, 38dvh);
+}
+
+@media (max-aspect-ratio: 105/100), (max-width: 47.9rem) {
+  .about .about-hello .about-slot {
+    top: 17dvh;
+    right: 8vw;
+    width: min(58vw, 40dvh);
+  }
+
+  .about-route {
+    height: 240dvh;
+  }
+
+  .about-pin {
+    justify-content: flex-start;
+    padding-top: 6rem;
+  }
+
+  .about-board {
+    display: grid;
+    grid-template: 1fr 1fr / 6.5rem 1fr;
+    gap: 0 1.25rem;
+    min-height: min(32rem, 64dvh);
+  }
+
+  .about-wide {
+    display: none;
+  }
+
+  .about-tall {
+    display: block;
+    grid-row: 1 / 3;
+  }
+
+  .about-tall .about-lines {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+
+  .about-tall .about-plan {
+    stroke-width: 4;
+    stroke-dasharray: 1 11;
+  }
+
+  .about-tall .about-run {
+    stroke-width: 6;
+  }
+
+  .about-place:nth-of-type(n) {
+    position: static;
+    align-self: center;
+    width: auto;
+  }
+
+  .about-two > img {
+    object-position: 40% 50%;
   }
 }
 
@@ -440,6 +971,34 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .about-route {
+    height: auto;
+  }
+
+  .about-pin {
+    position: static;
+    height: auto;
+    padding-block: 7rem;
+  }
+
+  .about-wide {
+    margin-bottom: 7rem;
+  }
+
+  .about .about-hello,
+  .about .about-end {
+    height: 100dvh;
+  }
+
+  .about-shut {
+    display: none;
+  }
+
+  .intro-hint img,
+  .about-hello [data-letter][data-on] {
+    animation: none;
+  }
+
   .tip,
   .plate,
   .lockers,

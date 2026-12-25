@@ -10,7 +10,7 @@ const LOCKERS = ["About me", "Research", "Experience", "Projects", "Contact", "R
  * The quick menu: one locker per section. The nameplates are part of the picture, so each button
  * carries its name for screen readers.
  */
-export function Lockers({ ref }: { ref: RefObject<HTMLDialogElement | null> }) {
+export function Lockers({ ref, onAbout }: { ref: RefObject<HTMLDialogElement | null>; onAbout: () => void }) {
   const [lit, setLit] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const row = useRef<HTMLUListElement>(null);
@@ -42,6 +42,7 @@ export function Lockers({ ref }: { ref: RefObject<HTMLDialogElement | null> }) {
               // Opening the menu focuses the first locker; only a keyboard should make that one stand out.
               onFocus={(e) => e.currentTarget.matches(":focus-visible") && setLit(i)}
               onClick={() => {
+                if (name === "About me") return onAbout();
                 setLit(i);
                 setPicked(i);
               }}

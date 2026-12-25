@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import play from "./play.json";
 
 /** Every beat of the opener, in one place. Times are seconds. */
 export const COUNTDOWN = 10;
@@ -20,16 +21,28 @@ export type Clock = {
   /** 0 to 1 blackout, used when someone starts before the players are set. */
   dip: number;
   running: boolean;
+  /** Seconds into the possession after the tip, or -1 while the tip is still frozen. */
+  game: number;
+  /** 0 with the ball in the shooter's hands, 1 with it covering his eyes and everything dark. */
+  close: number;
+  /** Where the ball is right now, so hands can hold it. */
+  ball: THREE.Vector3;
+  /** Someone is already scrolling, so the tip should settle at once. */
+  hurry: boolean;
 };
 
-export const createClock = (): Clock => ({ count: 0, play: -1, since: -1, lit: -1, dip: 0, running: false });
+export const createClock = (): Clock => ({ count: 0, play: -1, since: -1, lit: -1, dip: 0, running: false, game: -1, close: 0, ball: new THREE.Vector3(), hurry: false });
 
 const { smoothstep, lerp } = THREE.MathUtils;
+
+/** Time stands still in a freeze. Only scrolling moves it. */
+const HOLD = 0;
 
 /** Playback speed: real time, a slow rise, a hit at full speed, then a near freeze. */
 export function playRate(play: number) {
   if (play < TAP) return lerp(1, 0.34, smoothstep(play, 0.62, 0.95));
-  return lerp(1, 0.012, smoothstep(play, TAP + 0.04, REST - 0.04));
+  // Never so slow that it takes long to settle: the scroll picks the play up from exactly here.
+  return play < REST ? Math.max(0.16, lerp(1, HOLD, smoothstep(play, TAP + 0.04, REST - 0.04))) : HOLD;
 }
 
 export const LETTERS = 17;
@@ -129,7 +142,7 @@ const ALL: Role[] = [
 ];
 
 /** A tall phone screen only ever shows the middle of the circle, so it loads fewer people. */
-export const rolesFor = (small: boolean) => (small ? ALL.filter((r) => Math.abs(r.position[0]) < 2.7) : ALL);
+export const rolesFor = (small: boolean, everyone = false) => (small && !everyone ? ALL.filter((r) => Math.abs(r.position[0]) < 2.7) : ALL);
 
 /** The ball's whole path, worked out from where the hands really are. */
 export const BALL_R = 0.121;
@@ -137,11 +150,13 @@ export const BALL_R = 0.121;
 const HELD = new THREE.Vector3(0, 1.12, 0.37).add(REF);
 /** Just past number 02's fingertips at the top of his jump, measured from the animation. */
 const HIT = new THREE.Vector3(-0.18, 2.95, 0.63).applyAxisAngle(new THREE.Vector3(0, 1, 0), yawOf(AXIS)).add(A_POS);
+/** Off his fingers and back to a teammate. Matches the first frames of play.json. */
+const TAPPED = play.tap;
 const G = 9.81;
 
 const { smootherstep } = THREE.MathUtils;
 /** Must match the referee's hands in the refToss movement. */
-const lift = (t: number) => HELD.y - 0.15 * smootherstep(t, 0, 0.3) + 0.92 * smootherstep(t, 0.26, 0.62);
+const lift = (t: number) => HELD.y - 0.035 * smootherstep(t, 0, 0.3) + 0.805 * smootherstep(t, 0.26, 0.62);
 
 export function ballAt(play: number, out: THREE.Vector3) {
   if (play < 0) return out.copy(HELD);
@@ -154,5 +169,5 @@ export function ballAt(play: number, out: THREE.Vector3) {
     return out.set(lerp(HELD.x, HIT.x, t / T), from + v * t - 0.5 * G * t * t, lerp(HELD.z, HIT.z, t / T));
   }
   const t = play - TAP;
-  return out.set(HIT.x - 3.1 * t, HIT.y + 1.5 * t - 0.5 * G * t * t, HIT.z + 2.2 * t);
+  return out.set(HIT.x + TAPPED[0] * t, HIT.y + TAPPED[1] * t - 0.5 * G * t * t, HIT.z + TAPPED[2] * t);
 }

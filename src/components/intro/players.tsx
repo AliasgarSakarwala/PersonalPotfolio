@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { createFingers, type HandLayer } from "./fingers";
+import { SHOOTER, eyesAt } from "./play";
 import { COUNTDOWN, rolesFor, type Clock, type Role } from "./timeline";
 
 const url = (id: string) => `/intro/${id}.glb`;
 const MOVES = url("moves");
+const PLAY = url("play");
 /** Hip height of the body the movements were made for, in metres. */
 const HIP = 1.0787;
 
@@ -17,7 +19,7 @@ export const preloadPlayers = (small: boolean) =>
 
 type Layer = Role["tracks"][number] & { action: THREE.AnimationAction; length: number };
 
-function Player({ role, clock }: { role: Role; clock: Clock }) {
+function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.AnimationClip[] | null }) {
   const { scene } = useGLTF(url(role.id), false, true);
   const { animations } = useGLTF(MOVES, false, true);
 
@@ -43,7 +45,7 @@ function Player({ role, clock }: { role: Role; clock: Clock }) {
     });
     const seed = [...role.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 9973;
     const hands: HandLayer[] = layers.map((l) => ({ clip: l.clip, weight: 0, time: 0 }));
-    return { mixer, layers, hands, moveFingers: createFingers(scene, seed) };
+    return { mixer, scale, layers, hands, moveFingers: createFingers(scene, seed), head: scene.getObjectByName("Head") };
   }, [scene, animations, role]);
 
   useEffect(() => {
@@ -54,7 +56,50 @@ function Player({ role, clock }: { role: Role; clock: Clock }) {
     return () => void rig.mixer.stopAllAction();
   }, [rig]);
 
+  /** The whole possession is one long movement, so there is nothing to blend. */
+  const game = useMemo(() => {
+    const load = (name: string) => {
+      const found = play && THREE.AnimationClip.findByName(play, name);
+      if (!found) return null;
+      const clip = found.clone();
+      for (const k of clip.tracks) if (k.name.endsWith(".position")) k.values = k.values.map((v) => v * rig.scale);
+      return rig.mixer.clipAction(clip);
+    };
+    const action = load(`play_${role.id}`);
+    // The shooter also carries the ball up to his eyes. That one runs on the handoff, not the clock.
+    return action && { action, bring: load(`bring_${role.id}`), hand: [{ clip: action.getClip().name, weight: 1, time: 0 }] as HandLayer[] };
+  }, [play, role, rig]);
+
+  useEffect(() => {
+    for (const action of game ? [game.action, game.bring] : []) {
+      if (!action) continue;
+      action.play();
+      action.paused = true;
+      action.enabled = false;
+    }
+  }, [game]);
+
   useFrame(() => {
+    const playing = clock.game >= 0 && !!game;
+    const bringing = playing && !!game.bring && clock.close > 0;
+    if (game) {
+      game.action.enabled = playing && !bringing;
+      game.action.setEffectiveWeight(playing && !bringing ? 1 : 0);
+      if (game.bring) {
+        game.bring.enabled = bringing;
+        game.bring.setEffectiveWeight(bringing ? 1 : 0);
+        game.bring.time = Math.min(clock.close, 0.999);
+      }
+    }
+    if (role.id === SHOOTER && rig.head) rig.head.scale.setScalar(playing && eyesAt(clock.game) > 0.55 ? 0.001 : 1);
+    if (playing) {
+      for (const l of rig.layers) l.action.enabled = false;
+      game.action.time = Math.min(clock.game, game.action.getClip().duration - 0.001);
+      game.hand[0].time = clock.game;
+      rig.mixer.update(0);
+      rig.moveFingers(game.hand, COUNTDOWN + clock.game, clock.ball);
+      return;
+    }
     // Weights come straight from the clock, so any moment can be shown at any time.
     let left = 1;
     for (let i = rig.layers.length - 1; i >= 0; i--) {
@@ -73,7 +118,7 @@ function Player({ role, clock }: { role: Role; clock: Clock }) {
     }
     rig.mixer.update(0);
     // Slows and freezes with the play.
-    rig.moveFingers(rig.hands, Math.min(clock.count, COUNTDOWN) + Math.max(0, clock.play));
+    rig.moveFingers(rig.hands, Math.min(clock.count, COUNTDOWN) + Math.max(0, clock.play), clock.ball);
   }, -1);
 
   return (
@@ -83,6 +128,32 @@ function Player({ role, clock }: { role: Role; clock: Clock }) {
   );
 }
 
-export function Players({ clock, small }: { clock: Clock; small: boolean }) {
-  return rolesFor(small).map((role) => <Player key={role.id} role={role} clock={clock} />);
+/** Arrives after the opener is already on screen. */
+function PlayMoves({ onLoad }: { onLoad: (clips: THREE.AnimationClip[]) => void }) {
+  const { animations } = useGLTF(PLAY, false, true);
+  useEffect(() => onLoad(animations), [animations, onLoad]);
+  return null;
+}
+
+export function Players({ clock, small, onPlayReady }: { clock: Clock; small: boolean; onPlayReady: () => void }) {
+  const [play, setPlay] = useState<THREE.AnimationClip[] | null>(null);
+  const [early] = useState(() => rolesFor(small));
+  const late = rolesFor(small, true).filter((r) => !early.includes(r));
+  useEffect(() => {
+    if (play) onPlayReady();
+  }, [play, onPlayReady]);
+  return (
+    <>
+      {early.map((role) => (
+        <Player key={role.id} role={role} clock={clock} play={play} />
+      ))}
+      <Suspense fallback={null}>
+        {/* The four people a phone never sees in the opener. */}
+        {late.map((role) => (
+          <Player key={role.id} role={role} clock={clock} play={play} />
+        ))}
+        <PlayMoves onLoad={setPlay} />
+      </Suspense>
+    </>
+  );
 }

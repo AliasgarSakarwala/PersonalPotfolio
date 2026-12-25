@@ -5,7 +5,13 @@ import { COUNTDOWN } from "./timeline";
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
-const PLATES = { "Quick menu": "quick-menu", "Skip intro": "skip-intro", "Close menu": "close-menu" } as const;
+const PLATES = {
+  "Quick menu": "quick-menu",
+  "Skip intro": "skip-intro",
+  "Close menu": "close-menu",
+  "Skip play": "skip-play",
+  "Back to court": "back-to-court",
+} as const;
 
 /** A walnut and brass nameplate, the same kind that hangs over each locker. Its light comes on under the pointer. */
 export function Plate({ name, className = "", ...rest }: Props & { name: keyof typeof PLATES }) {

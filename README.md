@@ -3,8 +3,12 @@
 A basketball themed portfolio. The site opens on a dark arena: the players walk out to centre court,
 the shot clock runs down, the referee tosses the ball, and the lights come on at the tip.
 
-The opener and the quick menu are built. The sections (about me, research, experience, projects,
-contact, resume and personal) are in progress.
+Scrolling is the play, forwards and backwards: number 02 drives and passes to you in the corner, the
+ball closes to black and lights up the page about me. Keep scrolling and you take the three in first
+person, and the game goes on.
+
+The opener, the quick menu and a draft of the about page are built. The other sections (research,
+experience, projects, contact, resume and personal) are in progress.
 
 ## Run it
 
@@ -31,7 +35,8 @@ Next.js, React, TypeScript, Tailwind CSS, Three.js with React Three Fiber, and G
 ## Where things are
 
 - `src/app/`: the page, global styles and tab icon
-- `src/components/intro/`: the opener, quick menu and buttons
+- `src/components/intro/`: the opener, the play, quick menu and buttons
+- `src/components/about/`: the page about me
 - `public/intro/`: 3D models, movements and pictures
 - `scripts/install-skills.sh`: reinstalls the design skills Claude uses on this project
 

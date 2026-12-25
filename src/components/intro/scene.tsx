@@ -5,9 +5,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Arena } from "./arena";
-import { Ball } from "./ball";
+import { Ball, BallPath } from "./ball";
 import { countdownCamera } from "./framing";
 import { Players, preloadPlayers } from "./players";
+import { eyesAt, gameCamera } from "./play";
 import { COUNTDOWN, REST, TAP, playRate, type Clock } from "./timeline";
 
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -19,12 +20,16 @@ export type SceneProps = {
   onFail: () => void;
   onTick: (count: number) => void;
   onTip: () => void;
-  onRest: () => void;
+  /** The ball has been tapped. From here the scroll has the play. */
+  onTap: () => void;
+  onPlayReady: () => void;
+  /** Nothing is drawn while a full page covers the court. */
+  asleep: boolean;
 };
 
 /** Moves time forward. Everything else in the scene reads from the clock. */
-function Director({ clock, still, onTick, onTip, onRest }: Pick<SceneProps, "clock" | "still" | "onTick" | "onTip" | "onRest">) {
-  const rested = useRef(false);
+function Director({ clock, still, onTick, onTip, onTap }: SceneProps) {
+  const tapped = useRef(false);
   useEffect(() => {
     // Lets you jump to any moment from the browser console while developing.
     if (process.env.NODE_ENV !== "production") Object.assign(window, { introClock: clock });
@@ -32,8 +37,14 @@ function Director({ clock, still, onTick, onTip, onRest }: Pick<SceneProps, "clo
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
     clock.dip = Math.max(0, clock.dip - dt / 0.45);
+    if (clock.game >= 0) {
+      // The scroll moves the play. Only the lights still run on their own.
+      clock.lit = Math.max(0, clock.lit) + dt;
+      clock.since += dt;
+      return;
+    }
     if (clock.play < 0) {
-      rested.current = false;
+      tapped.current = false;
       if (still) {
         // No walk-up and no timer: everyone is already set, and the button starts it.
         clock.count = 9.4;
@@ -54,12 +65,12 @@ function Director({ clock, still, onTick, onTip, onRest }: Pick<SceneProps, "clo
     } else {
       // Keep the sets breathing under the toss.
       clock.count += dt;
-      clock.play += dt * playRate(clock.play);
+      clock.play += dt * playRate(clock.play) * (clock.hurry && clock.play > TAP && clock.play < REST ? 3 : 1);
       if (clock.play >= TAP) clock.lit = clock.lit < 0 ? 0 : clock.lit + dt;
     }
-    if (clock.lit > 2.2 && !rested.current) {
-      rested.current = true;
-      onRest();
+    if (clock.lit >= 0 && !tapped.current) {
+      tapped.current = true;
+      onTap();
     }
   }, -2);
   return null;
@@ -69,6 +80,7 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const aspect = useThree((s) => s.viewport.aspect);
   const pointer = useRef(new THREE.Vector2());
+  const left = useRef({ on: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 40 });
   const v = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3() }), []);
 
   useEffect(() => {
@@ -81,10 +93,37 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
   }, [still]);
 
   const sway = useRef(new THREE.Vector2());
-  useFrame(({ clock: c }, delta) => {
+  useFrame((_, delta) => {
     const base = countdownCamera(aspect);
     const tall = aspect < 1.05;
     sway.current.lerp(pointer.current, 1 - Math.exp(-delta * 3));
+
+    if (clock.game >= 0) {
+      // Leaves from wherever the opener's camera had drifted to.
+      const from = left.current;
+      if (!from.on) {
+        from.on = true;
+        from.pos.copy(camera.position);
+        from.quat.copy(camera.quaternion);
+        from.fov = camera.fov;
+      }
+      const lens = gameCamera(clock.game, aspect, v.pos, v.look);
+      const calm = clock.game > 6.7 && clock.game < 11 ? 0 : 1;
+      v.pos.x += sway.current.x * 0.12 * calm;
+      camera.position.copy(v.pos);
+      camera.lookAt(v.look);
+      const w = 1 - smoothstep(clock.game, 0, 1.1);
+      if (w > 0) {
+        camera.position.lerp(from.pos, w);
+        camera.quaternion.slerp(from.quat, w);
+      }
+      camera.fov = lerp(lens, from.fov, w);
+      // The ball comes right up to the eyes, much nearer than anything else ever does.
+      camera.near = eyesAt(clock.game) > 0.9 ? 0.008 : 0.1;
+      camera.updateProjectionMatrix();
+      return;
+    }
+    left.current.on = false;
 
     // Countdown: a slow push in that ends exactly on the framing the name was fitted to.
     const push = still ? 1 : smoothstep(clock.count, 0, COUNTDOWN);
@@ -106,8 +145,7 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
       // Lights on: pull back until the whole floor is in view.
       const t = Math.min(1, clock.lit / 2.4);
       const out = 1 - Math.pow(1 - t, 3);
-      const drift = still ? 0 : c.elapsedTime * 0.07;
-      v.a.set(tall ? 0.2 : 1.5 + Math.sin(drift) * 0.5, tall ? 1.9 : 1.55, tall ? 8.4 : 7.6);
+      v.a.set(tall ? 0.2 : 1.5, tall ? 1.9 : 1.55, tall ? 8.4 : 7.6);
       v.b.set(tall ? 0 : 0.1, tall ? 2.15 : 1.95, 0);
       v.pos.lerp(v.a, out);
       v.look.lerp(v.b, out);
@@ -149,7 +187,7 @@ function Ready({ onReady }: { onReady: () => void }) {
 }
 
 export default function Scene(props: SceneProps) {
-  const { clock, still, onReady, onFail } = props;
+  const { clock, still, onReady, onFail, onPlayReady, asleep } = props;
   // Read once: this only ever runs in the browser, and swapping people mid-scene would be jarring.
   const [small] = useState(() => matchMedia("(pointer: coarse) and (max-width: 767px)").matches || innerWidth < 640);
   const [sharp, setSharp] = useState(true);
@@ -157,6 +195,7 @@ export default function Scene(props: SceneProps) {
   return (
     <Canvas
       shadows="percentage"
+      frameloop={asleep ? "never" : "always"}
       dpr={sharp ? [1, small ? 1.5 : 1.75] : 1}
       camera={{ position: [0, 1.05, 7.8], fov: 36, near: 0.1, far: 90 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
@@ -170,9 +209,10 @@ export default function Scene(props: SceneProps) {
       <PerformanceMonitor onDecline={() => setSharp(false)} />
       <Director {...props} />
       <Camera clock={clock} still={still} />
+      <BallPath clock={clock} />
       <Suspense fallback={null}>
         <Arena clock={clock} small={small} still={still} />
-        <Players clock={clock} small={small} />
+        <Players clock={clock} small={small} onPlayReady={onPlayReady} />
         <Ball clock={clock} />
         <Environment resolution={64} frames={1} environmentIntensity={0.25}>
           <Lightformer intensity={3} position={[0, 4, -8]} scale={[12, 1.6, 1]} color="#ffeccf" />

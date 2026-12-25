@@ -6,6 +6,7 @@ import { MeshReflectorMaterial, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { glowTexture } from "./glow";
+import { MARKS, ballTrack } from "./play";
 import { Sign } from "./sign";
 import { signPower, type Clock } from "./timeline";
 
@@ -133,6 +134,10 @@ function Crowd({ clock, small }: { clock: Clock; small: boolean }) {
   useFrame(({ clock: c }) => {
     // In the dark the crowd is only a texture. The house lights bring them up.
     cloth.color.setScalar(0.09 + 0.2 * Math.min(1, bank(clock.lit, 1)));
+    // On their feet for the three.
+    const cheer = clock.game - MARKS.swish;
+    const up = cheer > 0 && cheer < 3.2 ? Math.exp(-cheer * 0.9) * Math.min(1, cheer * 6) : 0;
+    groups.current?.children.forEach((g, i) => (g.position.y = up * 0.16 * Math.abs(Math.sin(cheer * (7.5 + i) + i))));
     if (phones.current) phones.current.opacity = 0.5 + 0.12 * Math.sin(c.elapsedTime * 0.8) - 0.25 * Math.min(1, Math.max(0, clock.lit));
   });
 
@@ -170,7 +175,11 @@ function Stands() {
   );
 }
 
-function Hoop({ side }: { side: 1 | -1 }) {
+/** Seconds a net keeps moving after the ball drops through it. */
+const SWAY = 1.3;
+
+function Hoop({ side, clock }: { side: 1 | -1; clock: Clock }) {
+  const cords = useRef<THREE.LineSegments>(null);
   const net = useMemo(() => {
     const p: number[] = [];
     const n = 12;
@@ -188,15 +197,31 @@ function Hoop({ side }: { side: 1 | -1 }) {
     }
     return new Float32Array(p);
   }, []);
+  useFrame(() => {
+    if (side < 0 || !cords.current) return;
+    const t = clock.game - MARKS.swish;
+    const at = cords.current.geometry.attributes.position as THREE.BufferAttribute;
+    const live = t > 0 && t < SWAY;
+    for (let i = 0; i < at.count; i++) {
+      const [x, y, z] = [net[i * 3], net[i * 3 + 1], net[i * 3 + 2]];
+      const down = (3.05 - y) / 0.45;
+      // Bellies out round the ball as it passes, then flicks up and settles.
+      const where = live ? Math.exp(-(((t - down * 0.11) / 0.06) ** 2)) : 0;
+      const flick = live ? Math.sin(t * 17) * Math.exp(-t * 4.2) * down * down : 0;
+      const wide = 1 + where * 0.5 * down + flick * 0.35;
+      at.setXYZ(i, x * wide, y + Math.max(-0.05, flick * 0.24), z * wide);
+    }
+    at.needsUpdate = true;
+  });
   return (
     <group position={[side * 12.72, 0, 0]} rotation-y={side > 0 ? 0 : Math.PI}>
       <mesh position={[0, 3.05, 0]} rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.232, 0.011, 8, 40]} />
         <meshStandardMaterial color="#e2571f" roughness={0.4} metalness={0.4} />
       </mesh>
-      <lineSegments>
+      <lineSegments ref={cords} frustumCulled={false}>
         <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[net, 3]} />
+          <bufferAttribute attach="attributes-position" args={[net.slice(), 3]} />
         </bufferGeometry>
         <lineBasicMaterial color="#f1ede6" transparent opacity={0.75} />
       </lineSegments>
@@ -311,14 +336,26 @@ function Lights({ clock, small }: { clock: Clock; small: boolean }) {
   const rim = useRef<THREE.SpotLight>(null);
   const front = useRef<THREE.DirectionalLight>(null);
   const house = useRef<THREE.DirectionalLight>(null);
+  const follow = useMemo(() => ({ at: new THREE.Vector3(), aim: new THREE.Object3D() }), []);
   const sky = useRef<THREE.HemisphereLight>(null);
   const sign = useRef<THREE.DirectionalLight>(null);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
+    // The light that casts the shadows travels with the ball.
+    if (clock.game >= 0) ballTrack(clock.game, follow.at);
+    else follow.at.set(0, 0, 0);
+    follow.at.y = 0;
+    follow.at.z *= 0.5;
+    follow.aim.position.lerp(follow.at, 1 - Math.exp(-delta * 4));
+    const spread = Math.min(1, Math.max(0, clock.game));
+    if (back.current) {
+      back.current.position.set(-4.6, 8.4 + spread * 3, -7.4).add(follow.aim.position);
+      back.current.angle = 0.5 + spread * 0.22;
+    }
     const open = smoothstep(clock.count, 0, 3);
     const v = clock.lit < 0 ? 0 : (bank(clock.lit, 0) + bank(clock.lit, 1) + bank(clock.lit, 2)) / 3;
     const cut = 1 - clock.dip;
-    if (back.current) back.current.intensity = (120 + 1050 * open + 100 * v) * cut;
+    if (back.current) back.current.intensity = (120 + 1050 * open + 100 * v) * cut * (1 + spread * 0.6);
     if (rim.current) rim.current.intensity = (60 + 760 * open - 300 * v) * cut;
     if (front.current) front.current.intensity = (0.08 + 0.5 * open + 0.8 * v) * cut;
     if (house.current) house.current.intensity = 2.3 * v * cut;
@@ -331,7 +368,8 @@ function Lights({ clock, small }: { clock: Clock; small: boolean }) {
     <>
       <hemisphereLight ref={sky} args={["#aebfe6", "#5a4432", 0.1]} />
       <directionalLight ref={sign} position={[0, 4.5, -9]} color="#ffcf94" />
-      <spotLight ref={back} position={[-4.6, 8.4, -7.4]} angle={0.5} penumbra={0.75} color="#ffdfb8" castShadow shadow-mapSize={[size, size]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-camera-near={3} shadow-camera-far={22} />
+      <primitive object={follow.aim} />
+      <spotLight ref={back} target={follow.aim} position={[-4.6, 8.4, -7.4]} angle={0.5} penumbra={0.75} color="#ffdfb8" castShadow shadow-mapSize={[size, size]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-camera-near={3} shadow-camera-far={28} />
       <spotLight ref={rim} position={[5.2, 7.6, -7]} angle={0.52} penumbra={0.8} color="#9fbcff" />
       <directionalLight ref={front} position={[-2.2, 3.2, 8]} color="#dfe7ff" />
       <directionalLight ref={house} position={[3, 11, 4]} color="#fff4e4" />
@@ -353,8 +391,8 @@ export function Arena({ clock, small, still }: { clock: Clock; small: boolean; s
       <Crowd clock={clock} small={small} />
       <Banks clock={clock} />
       <Beams clock={clock} />
-      <Hoop side={1} />
-      <Hoop side={-1} />
+      <Hoop side={1} clock={clock} />
+      <Hoop side={-1} clock={clock} />
     </>
   );
 }

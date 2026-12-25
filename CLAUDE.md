@@ -45,8 +45,39 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   crouch (`down_*` and `stance_*` in `moves.glb`) and hand poses, so no two match.
 - `arena.tsx`, `players.tsx`, `ball.tsx` draw the rest. `ballAt` must match the referee's hands in
   the `refToss` movement and number 02's reach in `jumpA`.
-- In development, set `introClock.count`, `.play`, `.since` or `.lit` in the browser console to jump
-  to a moment.
+- In development, set `introClock.count`, `.play`, `.since`, `.lit` or `.game` in the browser console to
+  jump to a moment.
+
+## The possession (`play.ts`, `play.json`, `public/intro/play.glb`)
+
+- The whole site is one scroll (`.roll` in `intro.tsx`): the play, the page about Aliasgar, the shot and
+  the next play. `show(at)` turns a scroll position into a moment, forwards or backwards. After the tap
+  nothing on the court moves unless someone scrolls. `PACE` in `play.ts` sets pixels per second of play.
+- The play is one long baked take with everyone in it: a Hammer set (02 drives baseline, kicks to the near
+  corner), the catch, the corner three in first person, the inbound, and 02 guarding the ball.
+- `play.glb` has the movement, `play.json` the ball, the shooter's eyes, finger shapes and marks. They
+  are made together, so replace both or neither. The camera is written by hand in `play.ts`.
+- Movement is recorded basketball (CMU subjects 6, 9, 16, 102) matched to each route, with planted feet
+  and hands placed on the ball.
+- Hands and ball: arms are cleared of the ball when the play is baked, and `touch` in `fingers.ts` stops
+  every finger at its surface live. The ball never passes through a hand; keep it that way.
+- The catch is the moment people look at closest. Hands are up and open early, close as the ball lands
+  (`catch`), give a little and hold it (`hold`). He keeps both hands on it until the shot. The ball's path
+  must stay inside his reach, or the arms lock and the ball floats off the fingers.
+- Handoff: he carries the ball up to his own eyes (`clock.close`, movement `bring_b2`) while its shadow closes to black. The
+  path in `ball.tsx` and the one baked by `bring` must match. The
+  court is pinned above the page and drops behind it only when both are completely black, so the swap is
+  never seen. The page's ball then rolls in and lights the name. The end of the page is the reverse.
+- In `src/components/about/`, any section can hold a `data-ball` place for the ball. Everything there is
+  worked out from the scroll position too. The address changes to `/about` and back as it scrolls past.
+- "Skip play", the lockers, "Back to court" and the browser's back button jump with a short blackout.
+- The next sections should work the same way: a pass, black, a full page, black, then the
+  play carries on, all on the same scroll.
+- The About page is temporary. Dashed boxes mark where Aliasgar's own words go.
+- Agreed: full pages, never small panels over the court. One "Back to court" button, top right.
+
+## About the player
+
 - Aliasgar is number 02, SAKARWALA, in dark royal blue, white and clay. His face, hair and skin tone
   are placeholders until he describes himself.
 - Agreed: no plain web buttons and no loading bars; things look like they belong in the arena.
