@@ -1,0 +1,465 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #06070b;
+  --foreground: #f6f2ec;
+  --muted: #b9bbc6;
+  --royal: #15319c;
+  --clay: #c99566;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-royal: var(--royal);
+  --color-clay: var(--clay);
+  --font-sans: var(--font-archivo);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--clay);
+  color: var(--background);
+}
+
+/* Intro */
+
+.intro {
+  position: relative;
+  height: 100dvh;
+  min-height: 18rem;
+  overflow: hidden;
+  touch-action: pan-x;
+}
+
+.intro-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.intro:not([data-phase="loading"]) .intro-scene {
+  opacity: 1;
+}
+
+/* Matches the lit sign's place on screen, for wide and for tall windows. */
+.intro-sign {
+  position: absolute;
+  top: 11.24%;
+  left: 50%;
+  width: min(83.46%, 144.6dvh);
+  height: auto;
+  transform: translateX(-50%);
+  transition: opacity 700ms ease 250ms;
+}
+
+.intro:is([data-phase="countdown"], [data-phase="tip"], [data-phase="live"]) .intro-sign {
+  opacity: 0;
+}
+
+.intro-name {
+  position: absolute;
+  top: max(1.25rem, env(safe-area-inset-top));
+  left: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 750;
+  animation: arrive 500ms var(--ease-out) both;
+}
+
+.intro-start {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem 1.25rem;
+  padding: 7rem 1.25rem max(1.75rem, env(safe-area-inset-bottom), 4dvh);
+  background: linear-gradient(to top, rgb(6 7 11 / 0.92) 20%, rgb(6 7 11 / 0));
+}
+
+.intro[data-phase="tip"] .intro-start {
+  animation: leave 320ms cubic-bezier(0.6, 0, 0.9, 0.4) 380ms both;
+}
+
+.intro-live {
+  position: absolute;
+  inset-inline: 1.25rem;
+  bottom: max(1.75rem, env(safe-area-inset-bottom), 4dvh);
+  display: flex;
+  justify-content: center;
+  animation: arrive 500ms var(--ease-out) both;
+}
+
+.plate.intro-skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: max(1.75rem, env(safe-area-inset-bottom), 4dvh);
+  animation: arrive 400ms var(--ease-out) 620ms both;
+}
+
+/* Buttons. The pictures come from Blender, so they share the sign's and the lockers' materials. */
+
+.tip,
+.plate {
+  position: relative;
+  display: block;
+  flex: none;
+  max-width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 140ms var(--ease-out);
+}
+
+:is(.tip, .plate):active {
+  transform: scale(0.97);
+}
+
+:is(.tip, .plate):focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+.plate {
+  width: 13rem;
+  aspect-ratio: 4.4;
+  border-radius: 0.3rem;
+  background: var(--idle) center / 100% 100%;
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.5);
+}
+
+.plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lit) center / 100% 100%;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.plate:is(:focus-visible, :active)::before {
+  opacity: 1;
+}
+
+.tip {
+  --reached: inset(50%);
+  width: 23rem;
+  aspect-ratio: 4;
+  border-radius: 1rem;
+  background: url("/intro/btn-tip-off.webp") center / 100% 100%;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.55);
+}
+
+.tip:disabled {
+  cursor: progress;
+}
+
+/* The same board with every bulb on, showing only the bulbs that have been reached. */
+.tip-bulbs {
+  position: absolute;
+  inset: 0;
+  background: url("/intro/btn-tip-on.webp") center / 100% 100%;
+  clip-path: var(--reached);
+}
+
+/* Every bulb on: the clock has run out, or someone has asked for no motion. */
+.intro[data-phase="tip"] .tip-bulbs {
+  clip-path: none;
+  animation: flash 360ms steps(1);
+}
+
+/* While the arena loads, a run of light goes round the board. */
+.intro[data-phase="loading"] .tip-bulbs {
+  clip-path: none;
+  mask: conic-gradient(from var(--chase), transparent, #000 20%, transparent 24%);
+  animation: chase 1.4s linear infinite;
+}
+
+@property --chase {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.tip svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.tip-ghost {
+  fill: rgb(255 176 80 / 0.07);
+}
+
+.tip-digits {
+  fill: #ffb24a;
+  filter: drop-shadow(0 0 3px rgb(255 140 40 / 0.75));
+}
+
+.tip[data-late] .tip-digits {
+  fill: #ff5a36;
+  filter: drop-shadow(0 0 3px rgb(255 60 30 / 0.8));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate:hover::before {
+    opacity: 1;
+  }
+
+  .tip {
+    transition: transform 140ms var(--ease-out), filter 200ms var(--ease-out);
+  }
+
+  .tip:enabled:hover {
+    filter: brightness(1.22);
+  }
+}
+
+@keyframes flash {
+  0%, 45% {
+    opacity: 1;
+  }
+  22%, 68% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 1;
+  }
+}
+
+@keyframes chase {
+  to {
+    --chase: 360deg;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+/* Quick menu: the locker room */
+
+.lockers {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(#07080e, #06070b 55%, #101118);
+  color: var(--foreground);
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out), display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+.lockers[open] {
+  display: grid;
+  align-items: center;
+  opacity: 1;
+}
+
+@starting-style {
+  .lockers[open] {
+    opacity: 0;
+  }
+}
+
+.locker-row {
+  display: flex;
+  justify-content: safe center;
+  padding-block: 4.5rem 6.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.locker-row li {
+  flex: 0 0 min(100% / 7, calc((100dvh - 7rem) * 0.3762));
+  scroll-snap-align: center;
+}
+
+.locker {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 380 / 1010;
+  background: url("/intro/lockers-off.webp") var(--at) 0 / 700% 100%;
+  -webkit-box-reflect: below 0 linear-gradient(transparent 84%, rgb(0 0 0 / 0.28));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.locker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/intro/lockers-on.webp") var(--at) 0 / 700% 100%;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.lockers[open] .locker::before {
+  animation: strike 500ms steps(1) calc(var(--i) * 85ms + 140ms) backwards;
+}
+
+.locker-row[data-picking] .locker:not([data-lit])::before {
+  opacity: 0;
+}
+
+.locker:focus-visible {
+  outline: 3px solid var(--clay);
+  outline-offset: -4px;
+}
+
+.locker-note {
+  position: absolute;
+  inset-inline: 1.25rem;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.locker-close {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 1.25rem;
+}
+
+/* A strip light catching: on, off, on, dip, steady. */
+@keyframes strike {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  30% {
+    opacity: 0.1;
+  }
+  52% {
+    opacity: 1;
+  }
+  64% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 56rem), (max-aspect-ratio: 1/1) {
+  .locker-row {
+    justify-content: flex-start;
+    padding-block: 5.5rem 5.5rem;
+    padding-inline: 13vw;
+  }
+
+  .locker-row li {
+    flex-basis: min(74vw, calc((100dvh - 11.5rem) * 0.3762));
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (max-aspect-ratio: 105/100) {
+  .intro-sign {
+    top: 10.19%;
+    width: 89.06%;
+  }
+}
+
+/* Small, short phones: keep the board off the players' feet. */
+@media (max-height: 40rem) and (orientation: portrait) {
+  .intro-start {
+    gap: 0.625rem;
+    padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+  }
+
+  .tip {
+    width: 15.5rem;
+  }
+
+  .plate {
+    width: 12.2rem;
+  }
+}
+
+/* Phones held sideways */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .intro-start {
+    padding-top: 3rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .tip {
+    width: 15rem;
+  }
+
+  .plate {
+    width: 12.2rem;
+  }
+
+  .locker-row {
+    padding-block: 0.5rem 2.75rem;
+  }
+
+  .locker-row li {
+    flex-basis: calc((100dvh - 3.5rem) * 0.3762);
+  }
+
+  .locker-row {
+    padding-inline: 1rem;
+  }
+
+  .locker-note {
+    bottom: 0.625rem;
+  }
+
+  .locker-close {
+    top: auto;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip,
+  .plate,
+  .lockers,
+  .intro-name,
+  .intro-live,
+  .intro-skip,
+  .intro[data-phase] .intro-start,
+  .intro[data-phase] .tip-bulbs,
+  .lockers[open] .locker::before {
+    transition-property: opacity, background-color, display, overlay;
+    animation: none;
+    transform: none;
+  }
+
+  .intro[data-phase] .tip-bulbs {
+    clip-path: none;
+    mask: none;
+  }
+
+  :is(.tip, .plate):active {
+    transform: none;
+  }
+}

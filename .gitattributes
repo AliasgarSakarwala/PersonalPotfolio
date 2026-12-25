@@ -1,0 +1,13 @@
+# Same line endings on every machine
+* text=auto eol=lf
+
+# Never touch or diff these as text
+*.glb binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+
+# Generated, so collapsed in GitHub reviews
+package-lock.json linguist-generated
