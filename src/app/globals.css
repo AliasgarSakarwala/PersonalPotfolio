@@ -180,8 +180,16 @@ body {
   transition: opacity 260ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
-.intro:not([data-idle]) .intro-live:not(:focus-within, :hover) > * {
+.intro:not([data-idle]) .intro-live:not(:has(:focus-visible)) > * {
   opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .intro .intro-live:hover > * {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }
 
 .intro-hint {
@@ -478,6 +486,13 @@ body {
   }
   64% {
     opacity: 0.45;
+  }
+}
+
+/* Two to a row, so the play stays in view on a phone. */
+@media (max-width: 30rem) {
+  .intro-live .plate {
+    width: calc(50% - 0.5rem);
   }
 }
 

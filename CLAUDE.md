@@ -52,7 +52,10 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 
 - The whole site is one scroll (`.roll` in `intro.tsx`): the play, the page about Aliasgar, the shot,
   the block, Research and Experience, then the fast break and the dunk. `show(at)` turns a scroll position into a moment, forwards or backwards. After the tap
-  nothing on the court moves unless someone scrolls. `PACE` in `play.ts` sets pixels per second of play.
+  the court plays by itself, by moving the scroll at `PACE` pixels a second (real time). The visitor always wins: any
+  scroll, swipe or arrow key stops it, and it carries on 5 seconds later (`WAIT`). Space stops it until asked. He had the
+  Pause button removed everywhere: scrolling already does that job. The buttons fade while it plays and come back with the pointer or a tap. With reduced motion only scrolling moves it.
+  The buttons and the hint must not flash up when it reaches the end: it only counts as stopped once the picture has caught up.
 - The play is one long baked take with everyone in it: a Hammer set (02 drives baseline, kicks to the near
   corner), the catch, the corner three in first person, the inbound, 34 pulling up, the block, and
   02 scooping the loose ball, running the floor and dunking it through his own eyes. It stops at `LAST`,
@@ -82,7 +85,11 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 - Dribbling hands ride the ball up, push it down with the whole arm, snap the wrist and come back up to meet it. He
   noticed at once when they stayed still. 02 opens his hips and runs beside his man on defence. He must never spin round.
 - The dunk: the camera comes up beside his right shoulder, then sideways into his head (`hisAt`), so it never passes
-  through his body. His head is hidden only while the camera is inside it.
+  through his body. His head is hidden only while the camera is inside it. The flight is baked at 120 frames a second
+  (`fine` and `own` in `play.json`) because it is slowed down, and he pushes off over a fifth of a second. It looked jerky
+  at 30. He then asked for it smoother still: every turn of the head takes its time (up to the ring from well before
+  take-off, down after the slam at an even speed until `LAST`), the slow motion eases in and out, and nothing shakes the camera.
+  Close to the ring the view holds an angle instead of following the ring. Both hands stay on the ball to the slam.
 - Agreed: full pages, never small panels over the court. One "Back to court" button, top right.
 
 ## About the player
@@ -99,8 +106,11 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   each line stays up for as long as it takes to read (`WORDS` a second), and pictures wait for their line (`cue`).
   Never time anything by hand. He tried 1:45 for the whole page (too fast), 3:20 (too slow) and 2:40 (a bit slow),
   so it sits at about 2:20. Each Kelowna photo must stop and hang still before the next. `PER` is how much scrolling a second takes. Scrolling moves the same clock, so every part must look right at any time in any order.
-- The visitor always wins: scrolling down hurries it and it carries on after, scrolling up pauses it, and there is
-  a Pause plate, Space, and Play. It stops at `HOLD` and leaves the shot to them.
+- The visitor always wins: scrolling down hurries it and it carries on right after, scrolling up gives them 5 seconds,
+  and Space stops and starts it. At `HOLD` it lingers 5 seconds, then carries on into the court by itself. Standing
+  alone, it ends there.
+- The running text moves for longer when it has further to go (`times` in `about.tsx`), so it never jumps. Chess and
+  LEGO are one block of text each; a name in {braces} cues a picture in the middle of a block.
 - The words are one running text down the left (top on phones), like a song's lyrics. They are Aliasgar's own.
   Fix spelling and grammar only, keep his jokes, and never add facts he has not given.
 - Pictures always go in the same place, and parts always change with the same plain fade. He finds extra
@@ -119,12 +129,14 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 
 ## Research and Experience (`src/components/work/`)
 
-- One page with two rooms and two addresses. Research is a dark film room: one long chalkboard in a projector's
-  light, with real basketball sets drawn beside each project. Then the ball comes up through it, the view follows it
-  to the roof, and Experience is bright and warm, with a felt banner for each job. No blue room here: that is About.
-- `plan.ts` has all the words and works out all the timing from them. Everything in it is a placeholder until
-  Aliasgar sends his own. Add or remove entries freely, and never invent any.
-- Opened from their own lockers, each room stands alone, like About.
+- One page with two parts and two addresses. Aliasgar does not want the Research look related to basketball: it is a
+  real research paper (`paper.tsx`), set in STIX Two Text, with line numbers like a draft in review, a highlighter that
+  picks out key phrases, and two live figures. Then the view goes up off the top of the paper to Experience.
+- Figure 1 marks one answer over and over; Figure 2 draws many possible futures. Both are made up and say so in their
+  captions. Keep it that way until he has results to show. The client data behind the robo-advisor is confidential.
+- `plan.ts` has all the words and works out all the timing from them. Words between asterisks get the highlighter.
+  The research words are agreed with him. No supervisors' names, no conference name and no paper title.
+- Experience still has placeholder words and the first look (felt banners). He wants that changed too. Never invent jobs.
+- Opened from their own lockers, each part stands alone, like About.
 - `story/player.tsx` is the engine every self-playing page runs on (About too): one clock in seconds of story, the
-  Pause plate, wheel, touch and keys, the ball, and the dark at both ends.
-- Chalk is drawn live on one canvas (`chalk.ts`). The felt, the steel and the board are pictures in `public/work/`.
+  wheel, touch and keys, the ball, and the dark at both ends.

@@ -35,15 +35,6 @@
   z-index: 4;
 }
 
-.plate.story-play {
-  position: fixed;
-  right: max(1.25rem, env(safe-area-inset-right));
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  z-index: 2;
-  width: 6.25rem;
-  aspect-ratio: 2.5;
-}
-
 /* One pinned screen. Every part of the story lies on it, and they fade from one to the next. */
 
 .stage {

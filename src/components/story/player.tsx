@@ -11,9 +11,11 @@ type Scene = { el: HTMLElement; from: number; to: number; paint: Paint; beats: {
 /** Widths the ball is drawn at. Scaling a big one down or a small one up would blur it. */
 const SIZES = [72, 260, 800];
 /** Half the length of the fade between two parts, in seconds. */
-const FADE = 0.4;
+const FADE = 0.6;
 /** How long it waits after someone scrolls before it carries on by itself. */
 const REST = 900;
+/** The same after they scroll back, and how long the last line stays before the page hands back to the court. */
+const LINGER = 5000;
 
 /** Screens of scrolling in one second of story. */
 export const PER = 0.08;
@@ -69,8 +71,6 @@ export function Player({
   const now = useRef({ at: 0, raf: 0, last: 0, begun: false, stale: true, size: 0, top: 0, view: { w: 0, h: 0, narrow: false, still } as View });
   /** The part that plays by itself. `put` is where it last left the scroll, to tell its own moves from the visitor's. */
   const auto = useRef({ on: false, wait: 0, held: false, put: -1, playing: true });
-  const [playing, setPlaying] = useState(true);
-  const [over, setOver] = useState(false);
 
   // The photos wait until the arena has had the first turn on the connection.
   const [awake, setAwake] = useState(false);
@@ -109,19 +109,24 @@ export function Player({
       const dt = Math.min(0.1, Math.max(0, (time - n.last) / 1000));
       n.last = time;
 
-      const end = n.top + (hold - from) * second;
+      const stop = n.top + (hold - from) * second;
+      // A page of its own ends there. Any other carries on into the dark, and just past it, where the court takes over.
+      const end = alone ? stop : n.top + (total - from) * second + 2;
       const real = roll.scrollTop;
       const runs = a.on && a.playing && !still && !document.hidden;
       const moving = runs && !a.held && time > a.wait && real < end - 1 && real >= n.top - 1;
       let want = real;
       if (moving) {
         // Keeps its own exact place: the browser rounds the scroll to whole pixels.
-        const from = Math.abs(real - a.put) < 2 ? a.put : real;
-        want = Math.min(end, from + dt * second);
+        const at = Math.abs(real - a.put) < 2 ? a.put : real;
+        want = Math.min(end, at + dt * second);
+        if (!alone && at < stop && want >= stop) {
+          want = stop;
+          a.wait = time + LINGER;
+        }
         a.put = want;
         roll.scrollTop = want;
       }
-      setOver(real >= end - 2);
 
       // Follows the scroll closely, with just enough give to round off the steps of a mouse wheel.
       const k = still || !n.begun ? 1 : 1 - Math.exp(-dt / 0.09);
@@ -152,7 +157,7 @@ export function Player({
       if (n.at !== want || runs) n.raf = requestAnimationFrame(step);
     };
     n.raf = requestAnimationFrame(step);
-  }, [from, hold, measure, pageRef, rollRef, still, total]);
+  }, [alone, from, hold, measure, pageRef, rollRef, still, total]);
 
   const stage = useMemo<Stage>(
     () => ({
@@ -182,10 +187,9 @@ export function Player({
   );
 
   const play = useCallback(
-    (on: boolean) => {
+    (on: boolean, wait = 0) => {
       auto.current.playing = on;
-      auto.current.wait = 0;
-      setPlaying(on);
+      auto.current.wait = wait;
       draw();
     },
     [draw],
@@ -198,9 +202,13 @@ export function Player({
     if (shown) {
       now.current.begun = false;
       a.wait = performance.now() + 350;
+      // On a direct link this runs before the scroller around it exists.
+      a.put = rollRef.current?.scrollTop ?? -1;
+      // However it was left, it plays when someone comes back to it.
+      a.playing = true;
     }
     draw();
-  }, [draw, shown]);
+  }, [draw, rollRef, shown]);
 
   useEffect(() => {
     const el = rollRef.current!;
@@ -211,12 +219,12 @@ export function Player({
       draw();
     };
     refit();
-    // The visitor always wins. Forwards, it carries on once they stop. Backwards, it waits to be asked.
+    // The visitor always wins. Forwards, it carries on once they stop. Backwards, they are looking for something,
+    // so it gives them longer.
     const mine = (forwards: boolean) => {
       if (!a.on) return;
-      a.wait = performance.now() + REST;
-      if (forwards !== a.playing) play(forwards);
-      a.wait = performance.now() + REST;
+      a.wait = performance.now() + (forwards ? REST : LINGER);
+      if (!a.playing) play(true, a.wait);
     };
     const scrolled = () => {
       if (a.on && Math.abs(el.scrollTop - a.put) > 2) a.wait = Math.max(a.wait, performance.now() + REST);
@@ -293,7 +301,6 @@ export function Player({
           <article ref={pageRef} className={`story ${className}`} data-still={still || undefined} data-alone={alone || undefined} inert={hidden} style={still ? undefined : { height: `${(((alone ? hold : total) - from) * PER + 1) * 100}dvh` }}>
             <Plate name={alone ? "Quick menu" : "Back to court"} className="story-back" onClick={alone ? onMenu : onBack} />
             <div className="stage">{children}</div>
-            {!still && !over && <Plate name={playing ? "Pause" : "Play"} className="story-play" onClick={() => play(!auto.current.playing)} />}
             <div ref={ball} className="story-ball" aria-hidden="true">
               <div ref={face}>
                 {/* Already sized for this one job, so it skips the image optimiser. */}

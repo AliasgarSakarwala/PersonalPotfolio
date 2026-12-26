@@ -23,7 +23,7 @@ const { lines, shards } = (() => {
     for (let k = 0; k < end; k++) lines.push({ d: `M${p(arm[k])}L${p(arm[k + 1])}`, w: 0.52 - k * 0.045 });
     for (let k = 1; k < 7; k++) {
       if (chance(i, k, 4) < 0.82 - k * 0.1) lines.push({ d: `M${p(arm[k])}L${p(next[k])}`, w: 0.36 - k * 0.03 });
-      if (chance(i, k, 6) < 0.4) shards.push({ d: `M${p(arm[k])}L${p(arm[k + 1])}L${p(next[k + 1])}L${p(next[k])}Z`, o: 0.03 + chance(i, k, 7) * 0.13 });
+      if (chance(i, k, 6) < 0.4) shards.push({ d: `M${p(arm[k])}L${p(arm[k + 1])}L${p(next[k + 1])}L${p(next[k])}Z`, o: Math.round(3 + chance(i, k, 7) * 13) / 100 });
     }
   });
   return { lines, shards };

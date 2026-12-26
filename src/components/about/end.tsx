@@ -36,10 +36,7 @@ export function End() {
       <span className="flood" />
       <span className="slot" data-ball="" />
       <h3>See? Not the average computer science student you&rsquo;d stumble across</h3>
-      <p>
-        <span className="with-wheel">Scroll to take the shot</span>
-        <span className="with-touch">Swipe up to take the shot</span>
-      </p>
+      <p>Anyway, back to the game</p>
     </Layer>
   );
 }

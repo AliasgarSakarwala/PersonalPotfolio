@@ -76,6 +76,11 @@
   text-wrap: pretty;
 }
 
+.about .telling p[data-long] {
+  font-size: clamp(1.1875rem, min(2.6vw, 5dvh), 3.25rem);
+  line-height: 1.2;
+}
+
 .flood {
   position: absolute;
   inset: 0;
@@ -554,6 +559,10 @@
 
   .about .telling p {
     font-size: clamp(1.4375rem, min(6.4vw, 3.5dvh), 2.75rem);
+  }
+
+  .about .telling p[data-long] {
+    font-size: clamp(1.0625rem, min(5.3vw, 2.7dvh), 2.25rem);
   }
 
   .hello .words {

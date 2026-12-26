@@ -12,7 +12,7 @@ import data from "./play.json";
  */
 export const MARKS = data.marks;
 /** Where the play stops for now: 02 hanging on the ring. */
-export const LAST = 26.3;
+export const LAST = 27.1;
 /** Number 02, by the name of his movement. */
 export const HIM = "aliasgar";
 export const SHOOTER = "b2";
@@ -22,11 +22,12 @@ export const HANDS = data.hands as unknown as Record<string, [readonly (readonly
 const { lerp, smoothstep, smootherstep, clamp, degToRad } = THREE.MathUtils;
 
 /** Frames are blended with a cubic, so slow motion stays smooth between them. */
-function track(flat: number[], t: number, out: THREE.Vector3) {
-  const f = clamp(t * data.fps, 0, data.frames - 1.001);
+function track(flat: number[], t: number, out: THREE.Vector3, fps = data.fps) {
+  const frames = flat.length / 3;
+  const f = clamp(t * fps, 0, frames - 1.001);
   const i = Math.floor(f);
   const u = f - i;
-  const at = (n: number, k: number) => flat[clamp(n, 0, data.frames - 1) * 3 + k] / 1000;
+  const at = (n: number, k: number) => flat[clamp(n, 0, frames - 1) * 3 + k] / 1000;
   const one = (k: number) => {
     const [a, b, c, d] = [at(i - 1, k), at(i, k), at(i + 1, k), at(i + 2, k)];
     return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
@@ -36,10 +37,12 @@ function track(flat: number[], t: number, out: THREE.Vector3) {
 
 /** Straight lines between frames where the ball changes direction sharply: off a hand, the floor or the net. */
 export function ballTrack(t: number, out: THREE.Vector3) {
-  const f = clamp(t * data.fps, 0, data.frames - 1.001);
+  // On the way up to the dunk there are four times as many frames, because it is slowed down and close to the eyes.
+  const fine = t >= data.fine.start && t < data.fine.end;
+  const f = fine ? (t - data.fine.start) * data.fine.fps : clamp(t * data.fps, 0, data.frames - 1.001);
   const i = Math.floor(f) * 3;
   const u = f % 1;
-  const b = data.ball;
+  const b = fine ? data.fine.ball : data.ball;
   return out.set(lerp(b[i], b[i + 3], u) / 1000, lerp(b[i + 1], b[i + 4], u) / 1000, lerp(b[i + 2], b[i + 5], u) / 1000);
 }
 
@@ -131,14 +134,15 @@ const side = new THREE.Vector3();
 export const eyesAt = (t: number) => smootherstep(t, 6.75, 7.25) * (1 - smootherstep(t, MARKS.swish + 0.55, MARKS.swish + 1.45));
 
 /** 1 while the camera is number 02's eyes, for the dunk. */
-export const hisAt = (t: number) => smootherstep(t, 22.95, 23.5);
+export const hisAt = (t: number) => smootherstep(t, 23.0, 23.7);
 /** Where his hand meets the shot. From there the ball comes straight at the lens. */
 const HIT = ballTrack(MARKS.swat, new THREE.Vector3());
 
-/** How hard the camera is being knocked about: by the block, by the ball landing on it, and by the ring. */
+/** How hard the camera is being knocked about: by the block, and by the ball landing on it.
+ * Never in the dunk: seen through his eyes, a shake only looks jerky. */
 export function jolt(t: number) {
   const one = (at: number, by: number, fade: number) => (t < at ? 0 : by * Math.exp(-(t - at) * fade));
-  return one(MARKS.leave, 1, 9) + one(MARKS.lens, 1.5, 16) + one(MARKS.dunk, 0.75, 7);
+  return one(MARKS.leave, 1, 9) + one(MARKS.lens, 1.5, 16);
 }
 
 /** Fills in where the camera is and what it looks at, and returns the lens. */
@@ -168,18 +172,24 @@ export function gameCamera(t: number, aspect: number, pos: THREE.Vector3, look: 
   fov -= 27 * smoothstep(t, MARKS.swat - 0.25, MARKS.swat + 0.03) * (1 - smoothstep(t, MARKS.leave, MARKS.leave + 0.12));
 
   const his = hisAt(t);
-  const chase = smootherstep(t, 22.1, 22.75);
+  const chase = smootherstep(t, 21.85, 22.95);
   if (chase > 0) {
-    const f = clamp(t * data.fps - data.own.start, 0, data.own.at.length / 3 - 1.001);
-    const i = Math.floor(f) * 3;
-    const e = data.own.at;
-    eye.set(lerp(e[i], e[i + 3], f % 1) / 1000, lerp(e[i + 1], e[i + 4], f % 1) / 1000, lerp(e[i + 2], e[i + 5], f % 1) / 1000);
+    track(data.own.at, t - data.own.start, eye, data.own.fps);
     // The floor ahead of him, then the ring, then down through the net after the ball.
-    seen.set(eye.x + 6, eye.y - 2, eye.z * 0.5);
-    seen.lerp(back.copy(HOOP).setY(HOOP.y + 0.06), smootherstep(t, MARKS.up - 0.55, MARKS.take + 0.05));
-    seen.lerp(back.copy(HOOP).setY(1.75), smootherstep(t, MARKS.dunk + 0.02, MARKS.dunk + 0.42));
+    // Each of these takes its time, because a quick turn of the head is what makes it feel jerky.
+    seen.set(6, -2, -eye.z * 0.5);
+    seen.lerp(back.set(HOOP.x - eye.x, HOOP.y + 0.06 - eye.y, -eye.z * (1 - smootherstep(t, MARKS.up, MARKS.dunk))), smootherstep(t, MARKS.up - 1.25, MARKS.take + 0.2));
+    // Close to the ring he looks up at it by the same amount instead of following it, which would magnify every
+    // small movement of his head. Afterwards he looks down slowly, after the ball.
+    const near = smootherstep(t, MARKS.take, MARKS.dunk - 0.12);
+    if (near > 0) {
+      const tilt = lerp(lerp(Math.atan2(seen.y, seen.x), 0.37, near), -1.17, smootherstep(t, MARKS.dunk - 0.04, LAST - 0.1));
+      const far = Math.hypot(seen.x, seen.y);
+      seen.set(Math.cos(tilt), Math.sin(tilt), (seen.z / far) * (1 - near)).multiplyScalar(lerp(far, 6, near));
+    }
+    seen.add(eye);
     // Up alongside his right shoulder first, then sideways into his head, so the camera never goes through him.
-    pos.lerp(back.set(lerp(-2.6, 0.04, smootherstep(t, 22.3, 23.15)), 0.12, 0.72).multiply(side.set(1, 1 - his, 1 - his)).add(eye), chase);
+    pos.lerp(back.set(lerp(-2.6, 0.04, smootherstep(t, 22.2, 23.35)), 0.12, 0.72).multiply(side.set(1, 1 - his, 1 - his)).add(eye), chase);
     look.lerp(seen, chase);
     fov = lerp(fov, 68 + 6 * smoothstep(t, MARKS.take, MARKS.dunk - 0.1), chase);
   }
@@ -195,7 +205,7 @@ export const onLens = (t: number) => 1 - smoothstep(Math.abs(t - MARKS.lens), 0.
  * How the page's scroll becomes the play. `PACE` pixels move it on by a second, more where it should
  * hang: the pass across the court, the catch, the ball's flight, the block, and the ball coming down.
  */
-const PACE = 400;
+export const PACE = 400;
 const hump = (t: number, a: number, b: number) => smoothstep(t, a - 0.3, a) * (1 - smoothstep(t, b, b + 0.3));
 const STEP = 1 / 60;
 const PIXELS = (() => {
@@ -210,7 +220,7 @@ const PIXELS = (() => {
       5 * hump(t, MARKS.swat + 0.28, MARKS.leave - 0.28) +
       2.6 * smoothstep(t, MARKS.swat, MARKS.leave) * (1 - smoothstep(t, MARKS.lens, MARKS.lens + 0.25)) +
       // Time in the air on the way to the ring.
-      1.5 * hump(t, MARKS.take + 0.1, MARKS.dunk);
+      1.7 * smootherstep(t, MARKS.take - 0.95, MARKS.take + 0.3) * (1 - 0.7 * smootherstep(t, MARKS.dunk - 0.1, MARKS.dunk + 0.7));
     p.push(p[p.length - 1] + STEP * PACE * (1 + slow));
   }
   return p;

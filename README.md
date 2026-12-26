@@ -3,13 +3,13 @@
 A basketball themed portfolio. The site opens on a dark arena: the players walk out to centre court,
 the shot clock runs down, the referee tosses the ball, and the lights come on at the tip.
 
-Scrolling is the play, forwards and backwards: number 02 drives and passes to you in the corner, the
+The whole site plays by itself, and scrolling takes over, forwards and backwards: number 02 drives and passes to you in the corner, the
 ball closes to black and lights up the page about me, which plays by itself. Keep scrolling after it and
 you take the three in first person. On the next play number 02 blocks a shot, the ball breaks the
 camera, and it opens Research and then Experience. After those he runs the floor and dunks it, through his eyes.
 
-The opener, the quick menu and the about page are built. Research and Experience are built with
-placeholder words. Projects, contact and resume are in progress.
+The opener, the quick menu and the about page are built. Research is a living research
+paper. Experience is built with placeholder words. Projects, contact and resume are in progress.
 
 ## Run it
 
@@ -42,7 +42,7 @@ Next.js, React, TypeScript, Tailwind CSS, Three.js with React Three Fiber, and G
 - `src/components/story/`: what makes the full pages play by themselves
 - `public/intro/`: 3D models, movements and pictures
 - `public/about/`: photos for the about page, with location data removed
-- `public/work/`: chalkboard, banners and roof steel
+- `public/work/`: banners and roof steel
 - `scripts/install-skills.sh`: reinstalls the design skills Claude uses on this project
 
 Without WebGL, visitors still get the name and the quick menu. With reduced motion turned on, the

@@ -12,7 +12,7 @@ import { Work } from "../work/work";
 import { Plate, TipOff, type TipClock } from "./buttons";
 import { Crack } from "./crack";
 import { Lockers } from "./lockers";
-import { LAST, STRETCHES, timeAt } from "./play";
+import { LAST, PACE, STRETCHES, timeAt } from "./play";
 import { COUNTDOWN, REST, createClock } from "./timeline";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
@@ -27,6 +27,10 @@ export type Place = "about" | "research" | "experience";
 type Stop = "start" | "shot" | "loose" | "between" | "end";
 
 const HINT: Record<Exclude<Stop, "end">, string> = { start: "to run the play", shot: "to take the shot", loose: "to start the break", between: "to keep playing" };
+/** How long the play waits after someone scrolls before it carries on by itself. */
+const WAIT = 5000;
+/** How long the buttons stay up once it is playing. They come back with the pointer, like on any video. */
+const LINGER = 2600;
 /** The full pages, in the order the play reaches them. */
 const PAGES: Page[] = ["about", "work"];
 /** `from` is the story time a page begins at when it stands alone, and `land` is where a jump arrives. */
@@ -88,6 +92,8 @@ export function Intro({ open }: { open?: Place }) {
   const [stop, setStop] = useState<Stop>("start");
   /** Nothing has moved for a moment, so the buttons and the hint come back. */
   const [idle, setIdle] = useState(true);
+  /** The play runs by itself, until the visitor has taken over. */
+  const [taken, setTaken] = useState(false);
   const [asleep, setAsleep] = useState(false);
   const [cut, setCut] = useState(false);
   /** Opened from the quick menu: the page stands on its own, with no court before or after it. */
@@ -108,7 +114,10 @@ export function Intro({ open }: { open?: Place }) {
   const board = useRef<TipClock>(null);
   const seconds = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const now = useRef({ at: 0, real: 0, raf: 0, last: 0, rest: 0, side: (open ? PLACES[open].page : "court") as Side, place: (open ?? null) as Place | null, scene: false, play: false, flat: false, still: false, alone: null as Place | null, live: false });
+  const now = useRef({ at: 0, shown: -1, real: 0, raf: 0, last: 0, rest: 0, side: (open ? PLACES[open].page : "court") as Side, place: (open ?? null) as Place | null, scene: false, play: false, flat: false, still: false, alone: null as Place | null, live: false });
+
+  /** `put` is where the play last left the scroll, to tell its own moves from the visitor's. */
+  const auto = useRef({ playing: true, wait: 0, held: false, put: -1, moving: false });
 
   /** Scroll positions where each page begins and ends. A page that stands alone is the only one there. */
   const marks = useCallback(() => {
@@ -188,6 +197,8 @@ export function Intro({ open }: { open?: Place }) {
       if (next !== n.side) {
         n.side = next;
         setSide(next);
+        // The page got here by itself or by hand. Either way, this is where the play picks up.
+        auto.current.put = real;
       }
       let here: Place | null = null;
       if (n.alone) here = n.alone;
@@ -207,7 +218,18 @@ export function Intro({ open }: { open?: Place }) {
     [clock, marks],
   );
 
-  /** Follows the scroll closely, with just enough give to round off the steps of a mouse wheel. */
+  /** Brings the buttons up. While the play is running they go away again by themselves. */
+  const wake = useCallback(() => {
+    const n = now.current;
+    setIdle(true);
+    clearTimeout(n.rest);
+    if (auto.current.moving) n.rest = window.setTimeout(() => auto.current.moving && setIdle(false), LINGER);
+  }, []);
+
+  /**
+   * Plays the court by moving the scroll, and follows the scroll closely, with just enough give to round
+   * off the steps of a mouse wheel. The visitor always wins: it waits for them, then carries on.
+   */
   const follow = useCallback(() => {
     const n = now.current;
     if (n.raf) return;
@@ -218,28 +240,70 @@ export function Intro({ open }: { open?: Place }) {
       if (!el) return;
       const dt = Math.min(0.1, Math.max(0, (t - n.last) / 1000));
       n.last = t;
-      const want = el.scrollTop;
+      const real = el.scrollTop;
+      let want = real;
+      const a = auto.current;
+      const runs = a.playing && n.live && n.play && n.scene && !n.flat && !n.alone && n.side === "court";
+      const { pages, last } = marks();
+      const ahead = pages.find((p) => real <= p.end + 0.5);
+      // Just inside the next page, which plays itself from there, or the end of the play.
+      const target = ahead ? ahead.top + 1 : last;
+      const moving = runs && !a.held && t > a.wait && real < target - 0.5 && (clock.game >= 0 || clock.play >= REST - 0.004) && !menu.current?.open && !document.hidden;
+      if (moving) {
+        const from = Math.abs(real - a.put) < 2 ? a.put : real;
+        a.put = want = Math.min(target, from + dt * PACE);
+        el.scrollTop = want;
+      }
+      const more = runs && real < target - 0.5;
       // The tip is still settling: let it land, then take over from that exact moment.
       if (n.live && !n.flat && clock.game < 0 && (clock.play < REST - 0.004 || !n.play)) {
         clock.hurry = want > 1;
-        if (want > 1) n.raf = requestAnimationFrame(step);
+        if (want > 1 || more) n.raf = requestAnimationFrame(step);
         return;
       }
       n.at += (want - n.at) * (1 - Math.exp(-dt / 0.085));
       if (Math.abs(want - n.at) < 0.4) n.at = want;
-      show(n.at);
-      if (n.at !== want) n.raf = requestAnimationFrame(step);
+      if (n.at !== n.shown) show((n.shown = n.at));
+      // Not stopped until what is on screen has caught up, or the buttons flash up on the way into the end.
+      const rolls = moving || (a.moving && real >= target - 0.5 && n.at !== want);
+      if (rolls !== a.moving) {
+        a.moving = rolls;
+        if (rolls) setTaken(false);
+        wake();
+      }
+      if (n.at !== want || more) n.raf = requestAnimationFrame(step);
     };
     n.raf = requestAnimationFrame(step);
-  }, [clock, show]);
+  }, [clock, marks, show, wake]);
+
+  /** The visitor has taken over. */
+  const mine = useCallback(() => {
+    auto.current.wait = performance.now() + WAIT;
+    auto.current.playing = true;
+    setTaken(true);
+  }, []);
 
   const scrolled = useCallback(() => {
     const n = now.current;
-    setIdle(false);
-    clearTimeout(n.rest);
-    n.rest = window.setTimeout(() => setIdle(true), 650);
+    if (n.side === "court" && Math.abs(roll.current!.scrollTop - auto.current.put) > 2) {
+      mine();
+      setIdle(false);
+      clearTimeout(n.rest);
+      n.rest = window.setTimeout(() => setIdle(true), 650);
+    }
     follow();
-  }, [follow]);
+  }, [follow, mine]);
+
+  const play = useCallback(
+    (on: boolean) => {
+      auto.current.playing = on;
+      auto.current.wait = 0;
+      if (!on) setTaken(true);
+      wake();
+      follow();
+    },
+    [follow, wake],
+  );
 
   useLayoutEffect(() => {
     const n = now.current;
@@ -281,14 +345,18 @@ export function Intro({ open }: { open?: Place }) {
         el.style.overflowY = "auto";
         el.scrollTop = to();
         el.style.overflowY = "";
-        now.current.at = el.scrollTop;
+        now.current.at = now.current.shown = el.scrollTop;
         show(el.scrollTop);
+        // A moment to see where they are before it plays on.
+        auto.current.put = el.scrollTop;
+        auto.current.wait = performance.now() + 1400;
+        follow();
         // The button that was pressed is behind the other side now.
         el.focus({ preventScroll: true });
         setTimeout(() => setCut(false), 180);
       }, 260);
     },
-    [show],
+    [follow, show],
   );
 
   /** Where they were when they opened a page from the menu, for the browser's back button. */
@@ -328,6 +396,9 @@ export function Intro({ open }: { open?: Place }) {
     return () => removeEventListener("popstate", pop);
   }, [jump, toCourt, toPage]);
 
+  /** Where the page being read starts, to notice when it moves. */
+  const above = useRef({ name: "", top: 0 });
+
   // A link straight to the page starts on it, with the name already lit.
   useLayoutEffect(() => {
     if (!open) return;
@@ -336,6 +407,8 @@ export function Intro({ open }: { open?: Place }) {
       el.scrollTop = landing(open);
       now.current.at = el.scrollTop;
       show(el.scrollTop);
+      const page = marks().pages.find((p) => p.name === PLACES[open].page);
+      if (page) above.current = { name: page.name, top: page.top };
     };
     if (history.state?.alone) {
       now.current.alone = open;
@@ -345,10 +418,10 @@ export function Intro({ open }: { open?: Place }) {
         arrive();
       });
     } else arrive();
-  }, [open, landing, show]);
+    // Without motion the pages are laid out differently, so it finds its place again.
+  }, [open, landing, marks, show, still]);
 
   // The court before a page can change length under someone who is already reading. Keep their place.
-  const above = useRef({ name: "", top: 0 });
   useLayoutEffect(() => {
     const page = marks().pages.find((p) => p.name === now.current.side);
     if (page && above.current.name === page.name && page.top !== above.current.top) {
@@ -449,6 +522,11 @@ export function Intro({ open }: { open?: Place }) {
       const n = now.current;
       if (!el || n.side !== "court" || menu.current?.open || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " " && (e.target as Element).closest?.("button")) return;
+      // Like any player: Space stops it and starts it.
+      if (e.key === " " && n.live && !n.flat) {
+        e.preventDefault();
+        return play(!auto.current.playing);
+      }
       const screen = el.clientHeight * 0.8;
       const by = { ArrowDown: 70, ArrowUp: -70, PageDown: screen, PageUp: -screen, " ": e.shiftKey ? -screen : screen }[e.key];
       if (by === undefined) return;
@@ -457,7 +535,48 @@ export function Intro({ open }: { open?: Place }) {
     };
     addEventListener("keydown", keys);
     return () => removeEventListener("keydown", keys);
-  }, [free]);
+  }, [free, play]);
+
+  // It starts by itself once the lights are on, and stops the moment someone touches it.
+  useEffect(() => {
+    if (phase !== "live") return;
+    const el = roll.current!;
+    const a = auto.current;
+    const court = () => now.current.side === "court";
+    a.wait = Math.max(a.wait, performance.now() + 900);
+    follow();
+    let y = 0;
+    const wheel = (e: WheelEvent) => void (court() && e.deltaY && mine());
+    const down = (e: TouchEvent) => {
+      y = e.touches[0].clientY;
+      a.held = true;
+    };
+    const move = (e: TouchEvent) => void (court() && Math.abs(e.touches[0].clientY - y) > 6 && mine());
+    const up = () => {
+      a.held = false;
+      // After the tap itself is over, or it would press a button that was not there yet.
+      setTimeout(wake, 60);
+      follow();
+    };
+    const point = (e: PointerEvent) => void (e.pointerType === "mouse" && court() && wake());
+    const again = () => follow();
+    el.addEventListener("wheel", wheel, { passive: true });
+    el.addEventListener("touchstart", down, { passive: true });
+    el.addEventListener("touchmove", move, { passive: true });
+    el.addEventListener("touchend", up);
+    el.addEventListener("touchcancel", up);
+    el.addEventListener("pointermove", point, { passive: true });
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", down);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", up);
+      el.removeEventListener("touchcancel", up);
+      el.removeEventListener("pointermove", point);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [follow, mine, phase, wake]);
 
   const openMenu = () => {
     clock.running = false;
@@ -475,6 +594,7 @@ export function Intro({ open }: { open?: Place }) {
     else jump(() => marks().last);
   };
 
+  const hint = stop === "end" ? "" : flat ? HINT[stop] : taken ? "on, or wait and it plays" : "any time to take over";
   const opening = phase === "loading" || phase === "countdown" || phase === "plain";
 
   return (
@@ -537,8 +657,8 @@ export function Intro({ open }: { open?: Place }) {
                 <>
                   <p className="intro-hint">
                     <Image src="/intro/ball.webp" alt="" width={56} height={56} />
-                    <span className="with-wheel">Scroll {HINT[stop]}</span>
-                    <span className="with-touch">Swipe up {HINT[stop]}</span>
+                    <span className="with-wheel">Scroll {hint}</span>
+                    <span className="with-touch">Swipe {hint}</span>
                   </p>
                   <Plate name="Skip play" autoFocus={keyed} onClick={skipPlay} />
                 </>

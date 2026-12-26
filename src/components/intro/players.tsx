@@ -21,6 +21,26 @@ type Layer = Role["tracks"][number] & { action: THREE.AnimationAction; length: n
 
 const middle = new THREE.Vector3();
 
+/** Takes away the skin under his sleeve around the elbow, which would show through it when the arm bends. */
+function openElbow(o: THREE.SkinnedMesh) {
+  const bone = o.skeleton.bones.findIndex((b) => b.name === "RightForeArm");
+  const { index, attributes } = o.geometry;
+  if (bone < 0 || !index || o.userData.opened) return;
+  o.userData.opened = true;
+  const at = new THREE.Vector3();
+  const size = new THREE.Vector3().setFromMatrixScale(o.skeleton.bones[bone].matrixWorld).x || 1;
+  const under = Array.from({ length: attributes.position.count }, (_, i) => {
+    at.fromBufferAttribute(attributes.position, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bone]);
+    return at.length() * size < 0.12;
+  });
+  const kept: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    if (!face.every((v) => under[v])) kept.push(...face);
+  }
+  o.geometry.setIndex(kept);
+}
+
 function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.AnimationClip[] | null }) {
   const { scene } = useGLTF(url(role.id), false, true);
   const { animations } = useGLTF(MOVES, false, true);
@@ -33,6 +53,7 @@ function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.A
       o.receiveShadow = true;
       const m = o.material as THREE.MeshStandardMaterial;
       if (m.map) m.map.anisotropy = 8;
+      if (m.name === "skin" && role.id === HIM) openElbow(o);
     });
     const hips = scene.getObjectByName("Hips");
     const scale = (hips?.position.y ?? HIP) / HIP;
@@ -47,7 +68,7 @@ function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.A
     });
     const seed = [...role.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 9973;
     const hands: HandLayer[] = layers.map((l) => ({ clip: l.clip, weight: 0, time: 0 }));
-    return { mixer, scale, layers, hands, moveFingers: createFingers(scene, seed), head: scene.getObjectByName("Head") };
+    return { mixer, scale, layers, hands, moveFingers: createFingers(scene, seed), head: scene.getObjectByName("Head"), neck: scene.getObjectByName("Neck") };
   }, [scene, animations, role]);
 
   useEffect(() => {
@@ -97,6 +118,8 @@ function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.A
     if (rig.head && (role.id === SHOOTER || role.id === HIM)) {
       const near = playing && (role.id === HIM ? clock.game > 22.9 && camera.position.distanceTo(rig.head.getWorldPosition(middle)) < 0.5 : eyesAt(clock.game) > 0.55);
       rig.head.scale.setScalar(near ? 0.001 : 1);
+      // The neck goes down into the collar too, or slivers of it cross the view when he leans in.
+      rig.neck?.scale.setScalar(near && role.id === HIM ? 0.001 : 1);
     }
     if (playing) {
       for (const l of rig.layers) l.action.enabled = false;
