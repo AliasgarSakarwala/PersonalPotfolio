@@ -7,8 +7,9 @@ import * as THREE from "three";
 import { Arena } from "./arena";
 import { Ball, BallPath } from "./ball";
 import { countdownCamera } from "./framing";
+import { Impact } from "./impact";
 import { Players, preloadPlayers } from "./players";
-import { eyesAt, gameCamera } from "./play";
+import { eyesAt, gameCamera, hisAt, jolt, onLens } from "./play";
 import { COUNTDOWN, REST, TAP, playRate, type Clock } from "./timeline";
 
 const { smoothstep, lerp } = THREE.MathUtils;
@@ -108,10 +109,17 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
         from.fov = camera.fov;
       }
       const lens = gameCamera(clock.game, aspect, v.pos, v.look);
-      const calm = clock.game > 6.7 && clock.game < 11 ? 0 : 1;
+      const calm = (clock.game > 6.7 && clock.game < 11) || clock.game > 19 ? 0 : 1;
       v.pos.x += sway.current.x * 0.12 * calm;
       camera.position.copy(v.pos);
       camera.lookAt(v.look);
+      const hit = still ? 0 : jolt(clock.game);
+      if (hit > 0.01) {
+        const t = clock.game;
+        camera.rotateZ(Math.sin(t * 74) * 0.05 * hit);
+        camera.rotateX(Math.sin(t * 91 + 1) * 0.022 * hit);
+        camera.rotateY(Math.sin(t * 83 + 2) * 0.022 * hit);
+      }
       const w = 1 - smoothstep(clock.game, 0, 1.1);
       if (w > 0) {
         camera.position.lerp(from.pos, w);
@@ -119,7 +127,7 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
       }
       camera.fov = lerp(lens, from.fov, w);
       // The ball comes right up to the eyes, much nearer than anything else ever does.
-      camera.near = eyesAt(clock.game) > 0.9 ? 0.008 : 0.1;
+      camera.near = eyesAt(clock.game) > 0.9 || hisAt(clock.game) > 0.9 || onLens(clock.game) > 0 ? 0.008 : 0.1;
       camera.updateProjectionMatrix();
       return;
     }
@@ -214,6 +222,7 @@ export default function Scene(props: SceneProps) {
         <Arena clock={clock} small={small} still={still} />
         <Players clock={clock} small={small} onPlayReady={onPlayReady} />
         <Ball clock={clock} />
+        <Impact clock={clock} />
         <Environment resolution={64} frames={1} environmentIntensity={0.25}>
           <Lightformer intensity={3} position={[0, 4, -8]} scale={[12, 1.6, 1]} color="#ffeccf" />
           <Lightformer intensity={0.8} position={[0, 8, 2]} rotation-x={Math.PI / 2} scale={[10, 6, 1]} color="#9fb6ff" />

@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import { Layer } from "./layer";
-import { clamp01, ease, mix, smooth, span, StageContext, type View } from "./stage";
+import { clamp01, ease, mix, smooth, span, StageContext, type View } from "../story/stage";
 
 /**
  * The ball drops back in. The colour drains into it, then it comes at you and its shadow closes over

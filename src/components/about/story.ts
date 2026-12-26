@@ -10,8 +10,6 @@
 const WORDS = 4.8;
 /** Time to notice that the line has changed. */
 const BREATH = 0.7;
-/** Screens of scrolling in one second of story. */
-export const PER = 0.08;
 /** Jumps to the page arrive here, with the name lit and the first words up. */
 export const LAND = 6.2;
 /** The name, and who he is, take this long. */

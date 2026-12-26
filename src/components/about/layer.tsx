@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { LINES, PARTS, type Part } from "./story";
-import { StageContext, StillContext, type Paint } from "./stage";
+import { StageContext, StillContext, type Paint } from "../story/stage";
 
 /**
  * One part of the story. They all lie on top of each other on a single pinned screen and fade from one to

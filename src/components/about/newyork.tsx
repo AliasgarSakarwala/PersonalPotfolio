@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Layer } from "./layer";
 import { Photo } from "./photo";
 import { cue } from "./story";
-import { chance, ease, lit, sheet, span, type View } from "./stage";
+import { chance, ease, lit, sheet, span, type View } from "../story/stage";
 
 const NAME = "COLUMBIA";
 /** How much of the screen each tower fills. */

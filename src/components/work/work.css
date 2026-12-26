@@ -1,0 +1,389 @@
+/* Research and Experience. One page, two rooms: a dark film room, and the bright roof of the arena above it. */
+
+.work {
+  color: #f3ecdf;
+  --side: clamp(1.25rem, 5vw, 6rem);
+  --ink: #2b170c;
+  --slate: #2a2521;
+}
+
+.scenes,
+.film,
+.roof,
+.dusk,
+.unlit,
+.beam {
+  position: absolute;
+  inset: 0;
+}
+
+.film,
+.roof {
+  overflow: clip;
+}
+
+.dusk,
+.unlit,
+.beam {
+  pointer-events: none;
+}
+
+.dusk {
+  background: var(--background);
+  opacity: 0;
+}
+
+.work h2,
+.work h3 {
+  font-stretch: 62%;
+  text-wrap: balance;
+}
+
+/* The film room */
+
+.film {
+  background: var(--slate);
+}
+
+.board {
+  position: absolute;
+  inset: 0 -1024px -1024px 0;
+  background: url("/work/board.webp");
+}
+
+.film > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* What the projector lights, and what it does not. */
+.beam {
+  background: radial-gradient(ellipse 62% 66% at 50% 46%, rgb(255 216 160 / 0.27), rgb(255 200 140 / 0.1) 58%, transparent 74%), radial-gradient(ellipse 80% 84% at 50% 46%, transparent 52%, rgb(9 6 5 / 0.62) 84%, rgb(9 6 5 / 0.88));
+}
+
+.unlit {
+  background: #070504;
+}
+
+.spot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 2.6dvh, 1.75rem);
+  padding: 0 56% 0 var(--side);
+}
+
+.film h2 {
+  font-size: min(27vw, 74dvh);
+  font-weight: 820;
+  line-height: 0.86;
+  letter-spacing: -0.018em;
+  white-space: nowrap;
+}
+
+.film :is(h2, h3) {
+  mask: url("/work/grain.webp") 0 0 / 512px;
+}
+
+.spot.title {
+  justify-content: flex-start;
+  padding: 14dvh 0 0 calc(var(--side) * 0.8);
+}
+
+.film h3 {
+  font-size: clamp(3rem, min(7.2vw, 14dvh), 9.5rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.008em;
+  color: #eea468;
+  mask-size: 300px;
+}
+
+.spot p {
+  max-width: 34ch;
+  font-size: clamp(1.25rem, min(2.05vw, 3.8dvh), 2.5rem);
+  font-weight: 480;
+  line-height: 1.36;
+  text-wrap: pretty;
+}
+
+.spot h3 + p {
+  font-weight: 700;
+}
+
+/* The roof of the arena */
+
+.roof {
+  color: var(--ink);
+  visibility: hidden;
+}
+
+/* From the top edge of the chalkboard up to the lights. */
+.light {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 230dvh;
+  background: linear-gradient(transparent 227.6dvh, #6b4326 227.6dvh, #3d2413 228.2dvh, #24140a), radial-gradient(ellipse 75% 62dvh at 50% 44dvh, #fffaf0, transparent), linear-gradient(#f4dfbf, #f0d3a8 70dvh, #dba267 118dvh, #93552d 158dvh, #391f12 196dvh, #120b08 228dvh);
+}
+
+/* The banners hang from it, just under the top of the screen. */
+.steel {
+  --long: max(112vw, 56rem);
+  position: absolute;
+  top: calc(var(--long) * -0.092 + 0.5dvh);
+  left: 50%;
+  width: var(--long);
+  aspect-ratio: 5;
+  margin-left: calc(var(--long) / -2);
+  background: url("/work/steel.webp") center / 100% 100%;
+}
+
+.steel.passing {
+  --long: calc(max(112vw, 56rem) * var(--near));
+  top: 0;
+}
+
+.names {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.names h2 > span:last-child {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  width: min(95vw, 168dvh);
+}
+
+.pennant,
+.banner {
+  position: relative;
+  background: var(--felt) center / 100% 100% no-repeat;
+  /* Swings from the steel, not from its own pole. */
+  transform-origin: 50% -30dvh;
+}
+
+/* Wires stop at the top of their own screen, behind the steel. */
+.names,
+.job {
+  overflow: clip;
+}
+
+/* The wires go on up from where the picture of the banner stops. */
+:is(.pennant, .banner)::before {
+  content: "";
+  position: absolute;
+  bottom: 99.8%;
+  left: 15.6%;
+  width: 68.8%;
+  height: 60dvh;
+  border-inline: max(1px, 0.0035em) solid #82674a;
+}
+
+.banner::before {
+  border-inline-width: 2px;
+}
+
+[data-felt="royal"] {
+  --felt: url("/work/felt-royal.webp");
+  color: #fff;
+}
+
+[data-felt="clay"] {
+  --felt: url("/work/felt-clay.webp");
+  color: #1a2c86;
+}
+
+[data-felt="white"] {
+  --felt: url("/work/felt-white.webp");
+  color: #1a2c86;
+}
+
+.pennant {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.7;
+  padding-bottom: 8%;
+  font-size: min(10.8vw, 19dvh);
+  font-weight: 850;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.job {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 46fr 54fr;
+  align-items: center;
+  padding: 0 var(--side) 0 0;
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  justify-self: center;
+  justify-content: center;
+  width: min(38vw, 55dvh);
+  aspect-ratio: 0.652;
+  margin-top: 13dvh;
+  padding: 10% 12% 11%;
+  text-align: center;
+}
+
+.banner h3 {
+  font-size: min(9.6vw, 13.8dvh);
+  font-weight: 850;
+  line-height: 0.88;
+  text-transform: uppercase;
+}
+
+.banner p {
+  font-size: min(2.5vw, 3.6dvh);
+  font-weight: 680;
+  line-height: 1.2;
+}
+
+.banner h3 + p {
+  margin-top: 0.9em;
+}
+
+.did {
+  position: relative;
+  margin-top: 10dvh;
+  display: grid;
+  gap: clamp(1rem, 3dvh, 2rem);
+}
+
+.did p {
+  max-width: 26ch;
+  font-size: clamp(1.5rem, min(2.9vw, 5.3dvh), 3.5rem);
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+.did p.onward {
+  font-size: clamp(1rem, 1.3vw, 1.375rem);
+  letter-spacing: 0;
+}
+
+/* Tall and narrow screens: words on top in the film room, below the banner under the roof. */
+
+@media (max-aspect-ratio: 105/100) {
+  .spot {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: max(12dvh, 5.5rem) var(--side) 0;
+  }
+
+  .beam {
+    background: radial-gradient(ellipse 105% 62% at 50% 46%, rgb(255 216 160 / 0.27), rgb(255 200 140 / 0.1) 58%, transparent 78%), radial-gradient(ellipse 130% 78% at 50% 46%, transparent 52%, rgb(9 6 5 / 0.62) 84%, rgb(9 6 5 / 0.88));
+  }
+
+  .spot.title {
+    justify-content: center;
+    padding: 0 0 18dvh calc(var(--side) * 0.8);
+  }
+
+  .film h3 {
+    font-size: clamp(2.5rem, min(12vw, 6.6dvh), 5.5rem);
+  }
+
+  .spot p {
+    max-width: 44ch;
+    font-size: clamp(1.0625rem, min(4.5vw, 2.35dvh), 1.875rem);
+  }
+
+  .names h2 > span:last-child {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem 0;
+    width: min(90vw, 80dvh);
+  }
+
+  .pennant {
+    font-size: min(20vw, 17dvh);
+  }
+
+  .job {
+    grid-template-columns: 1fr;
+    grid-template-rows: 60dvh 1fr;
+    align-items: start;
+    padding-inline: var(--side);
+  }
+
+  .banner {
+    width: min(66vw, 36dvh);
+    margin-top: 5dvh;
+  }
+
+  .did {
+    margin-top: 1.5rem;
+  }
+
+  .banner h3 {
+    font-size: min(14vw, 7.6dvh);
+  }
+
+  .banner p {
+    font-size: min(4vw, 2.1dvh);
+  }
+
+  .did {
+    gap: 0.875rem;
+  }
+
+  .did p {
+    max-width: 32ch;
+    font-size: clamp(1.25rem, min(5.4vw, 2.9dvh), 2.5rem);
+  }
+}
+
+/* No motion: both rooms, one below the other, finished. */
+
+.work[data-still] :is(.scenes, .film, .roof, .spot, .names, .job) {
+  position: relative;
+  inset: auto;
+}
+
+.work[data-still] .roof {
+  visibility: visible;
+}
+
+.work[data-still] :is(.unlit, .dusk, .steel, .beam, .film canvas) {
+  display: none;
+}
+
+.work[data-still] :is(.pennant, .banner)::before {
+  height: 14dvh;
+}
+
+.work[data-still] .names {
+  padding-top: 12dvh;
+}
+
+.work[data-still] .board {
+  inset: 0;
+}
+
+.work[data-still] .light {
+  inset: 0;
+  height: auto;
+  background: linear-gradient(#f7e8cf, #f3dcb9);
+}
+
+.work[data-still] .spot {
+  min-height: 70dvh;
+}
+
+.work[data-still] :is(.names, .job) {
+  min-height: 100dvh;
+}

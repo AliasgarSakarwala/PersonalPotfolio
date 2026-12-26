@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import { Beat, Layer } from "./layer";
-import { chance, clamp01, ease, mix, smooth, span, StageContext, type View } from "./stage";
+import { chance, clamp01, ease, mix, smooth, span, StageContext, type View } from "../story/stage";
 
 const NAME = "Aliasgar";
 

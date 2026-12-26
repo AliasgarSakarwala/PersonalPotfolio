@@ -135,7 +135,7 @@ function Crowd({ clock, small }: { clock: Clock; small: boolean }) {
     // In the dark the crowd is only a texture. The house lights bring them up.
     cloth.color.setScalar(0.09 + 0.2 * Math.min(1, bank(clock.lit, 1)));
     // On their feet for the three.
-    const cheer = clock.game - MARKS.swish;
+    const cheer = clock.game - ([MARKS.dunk, MARKS.leave, MARKS.swish].find((m) => clock.game >= m) ?? MARKS.swish);
     const up = cheer > 0 && cheer < 3.2 ? Math.exp(-cheer * 0.9) * Math.min(1, cheer * 6) : 0;
     groups.current?.children.forEach((g, i) => (g.position.y = up * 0.16 * Math.abs(Math.sin(cheer * (7.5 + i) + i))));
     if (phones.current) phones.current.opacity = 0.5 + 0.12 * Math.sin(c.elapsedTime * 0.8) - 0.25 * Math.min(1, Math.max(0, clock.lit));
@@ -180,6 +180,7 @@ const SWAY = 1.3;
 
 function Hoop({ side, clock }: { side: 1 | -1; clock: Clock }) {
   const cords = useRef<THREE.LineSegments>(null);
+  const ring = useRef<THREE.Group>(null);
   const net = useMemo(() => {
     const p: number[] = [];
     const n = 12;
@@ -199,7 +200,10 @@ function Hoop({ side, clock }: { side: 1 | -1; clock: Clock }) {
   }, []);
   useFrame(() => {
     if (side < 0 || !cords.current) return;
-    const t = clock.game - MARKS.swish;
+    const dunked = clock.game >= MARKS.dunk;
+    const t = clock.game - (dunked ? MARKS.dunk : MARKS.swish);
+    // The ring gives under his weight and springs back.
+    if (ring.current) ring.current.rotation.z = dunked ? 0.1 * (1 - Math.exp(-t * 30)) * (0.35 + 0.65 * Math.exp(-t * 3) * Math.cos(t * 26)) : 0;
     const at = cords.current.geometry.attributes.position as THREE.BufferAttribute;
     const live = t > 0 && t < SWAY;
     for (let i = 0; i < at.count; i++) {
@@ -215,10 +219,17 @@ function Hoop({ side, clock }: { side: 1 | -1; clock: Clock }) {
   });
   return (
     <group position={[side * 12.72, 0, 0]} rotation-y={side > 0 ? 0 : Math.PI}>
-      <mesh position={[0, 3.05, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.232, 0.011, 8, 40]} />
-        <meshStandardMaterial color="#e2571f" roughness={0.4} metalness={0.4} />
-      </mesh>
+      <group ref={ring} position={[0.36, 3.05, 0]}>
+        <mesh position={[-0.36, 0, 0]} rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.232, 0.011, 12, 64]} />
+          <meshStandardMaterial color="#e2571f" roughness={0.4} metalness={0.4} />
+        </mesh>
+        {/* What holds it to the glass. */}
+        <mesh position={[-0.065, 0, 0]}>
+          <boxGeometry args={[0.13, 0.022, 0.15]} />
+          <meshStandardMaterial color="#e2571f" roughness={0.4} metalness={0.4} />
+        </mesh>
+      </group>
       <lineSegments ref={cords} frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[net.slice(), 3]} />

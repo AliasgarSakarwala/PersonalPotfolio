@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Layer } from "./layer";
 import { Photo } from "./photo";
 import { cue } from "./story";
-import { chance, clamp01, mix, sheet, span, spell, type View } from "./stage";
+import { chance, clamp01, mix, sheet, span, spell, type View } from "../story/stage";
 
 /** Handwriting, one stroke set per character, in a 10 by 16 box. */
 const HAND: Record<string, string> = {

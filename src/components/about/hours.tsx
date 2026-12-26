@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Layer } from "./layer";
 import { Photo } from "./photo";
 import { cue } from "./story";
-import { ease, mix, sheet, span, type View } from "./stage";
+import { ease, mix, sheet, span, type View } from "../story/stage";
 
 type Piece = { kind: "pawn" | "rook" | "king" | "knight"; at: [number, number]; white: boolean };
 

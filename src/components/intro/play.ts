@@ -4,14 +4,17 @@ import data from "./play.json";
 /**
  * The possession after the tip, a set called Hammer: number 02 drives the far baseline while a
  * teammate slides to the near corner behind a screen, and the pass goes across to him. He is whoever
- * is looking at the page. The next possession ends with 02 guarding the ball up the court.
+ * is looking at the page. On the next possession 34 pulls up, 02 blocks it, and the ball comes down on the
+ * camera, which has sunk to the floor. Then 02 scoops it up, runs the floor, and dunks it through his own eyes.
  *
  * Every movement, the ball and the shooter's eyes were worked out together in one go, so they share
  * one clock: `game`, in seconds since the frozen tip. See play.glb and play.json.
  */
 export const MARKS = data.marks;
-/** Where the play stops for now: 02 in front of the ball at centre court. */
-export const LAST = 16.3;
+/** Where the play stops for now: 02 hanging on the ring. */
+export const LAST = 26.3;
+/** Number 02, by the name of his movement. */
+export const HIM = "aliasgar";
 export const SHOOTER = "b2";
 /** Finger shapes over time for each person, left hand then right. */
 export const HANDS = data.hands as unknown as Record<string, [readonly (readonly [number, string])[], readonly (readonly [number, string])[]]>;
@@ -56,6 +59,9 @@ export const spinAt = (t: number) => {
 
 export const HOOP = new THREE.Vector3(12.72, 3.05, 0);
 
+/** Where the camera lies when the ball comes down on it. The ball's path was made to end here, so the two must match. */
+const FLOOR = data.floorcam as [number, number, number];
+
 type Key = { t: number; pos: [number, number, number]; look: [number, number, number]; fov: number };
 /** The camera outside the play. In between, it is the shooter's eyes. */
 const WIDE: Key[] = [
@@ -76,11 +82,21 @@ const AFTER: Key[] = [
   { t: 11.4, pos: [10.2, 2.4, 6.2], look: [12.7, 1.1, -2.0], fov: 48 },
   { t: 12.5, pos: [6.6, 1.95, 2.0], look: [10.6, 1.1, -4.4], fov: 44 },
   { t: 13.8, pos: [3.5, 1.6, 1.2], look: [6.9, 1.1, -4.3], fov: 42 },
-  // Swings in behind number 02 for the last freeze.
-  { t: 14.8, pos: [0.3, 1.5, 0.5], look: [3.9, 1.15, -2.6], fov: 41 },
-  { t: 15.6, pos: [-1.3, 1.4, -0.3], look: [2.0, 1.15, -1.2], fov: 40 },
-  { t: 16.3, pos: [-3.05, 1.32, -1.35], look: [0.25, 1.12, -0.88], fov: 38 },
-  { t: 17.2, pos: [-3.7, 1.3, -1.4], look: [-0.4, 1.12, -0.85], fov: 38 },
+  // Backs away ahead of the ball, lets it go by, and sinks to the floor behind the shooter.
+  { t: 14.8, pos: [0.6, 1.5, 0.3], look: [3.9, 1.15, -2.6], fov: 41 },
+  { t: 16.0, pos: [-2.2, 1.36, -1.7], look: [0.9, 1.1, -1.0], fov: 41 },
+  { t: 17.2, pos: [-4.5, 1.1, -2.9], look: [-2.2, 1.05, -0.9], fov: 44 },
+  { t: 18.0, pos: [-5.4, 0.8, -3.0], look: [-5.6, 1.0, -0.5], fov: 50 },
+  { t: 18.8, pos: [-6.0, 0.36, -2.5], look: [-8.0, 1.2, -0.1], fov: 56 },
+  { t: 19.5, pos: [-6.45, 0.1, -1.95], look: [-8.6, 1.6, 0.0], fov: 60 },
+  { t: 19.85, pos: FLOOR, look: [-8.6, 2.3, 0.05], fov: 60 },
+  { t: 20.4, pos: FLOOR, look: [-8.4, 1.5, -0.3], fov: 62 },
+  // He takes it and runs by, and the camera gets up, goes after him and comes in over his shoulder.
+  { t: 20.85, pos: [-6.5, 0.11, -1.9], look: [-8.0, 1.35, -0.7], fov: 62 },
+  { t: 21.3, pos: [-6.4, 0.3, -2.3], look: [-7.0, 1.2, -1.0], fov: 58 },
+  { t: 21.8, pos: [-6.3, 0.85, -2.3], look: [-5.2, 1.15, -1.15], fov: 56 },
+  { t: 22.4, pos: [-5.0, 1.5, -1.0], look: [-1.8, 1.2, -1.1], fov: 58 },
+  { t: 23.0, pos: [-2.0, 1.8, -0.5], look: [3.5, 1.0, -0.9], fov: 62 },
 ];
 
 function along(keys: Key[], t: number, pos: THREE.Vector3, look: THREE.Vector3) {
@@ -108,9 +124,22 @@ function along(keys: Key[], t: number, pos: THREE.Vector3, look: THREE.Vector3) 
 const eye = new THREE.Vector3();
 const ball = new THREE.Vector3();
 const seen = new THREE.Vector3();
+const back = new THREE.Vector3();
+const side = new THREE.Vector3();
 
 /** 1 while the camera is the shooter's eyes. */
 export const eyesAt = (t: number) => smootherstep(t, 6.75, 7.25) * (1 - smootherstep(t, MARKS.swish + 0.55, MARKS.swish + 1.45));
+
+/** 1 while the camera is number 02's eyes, for the dunk. */
+export const hisAt = (t: number) => smootherstep(t, 22.95, 23.5);
+/** Where his hand meets the shot. From there the ball comes straight at the lens. */
+const HIT = ballTrack(MARKS.swat, new THREE.Vector3());
+
+/** How hard the camera is being knocked about: by the block, by the ball landing on it, and by the ring. */
+export function jolt(t: number) {
+  const one = (at: number, by: number, fade: number) => (t < at ? 0 : by * Math.exp(-(t - at) * fade));
+  return one(MARKS.leave, 1, 9) + one(MARKS.lens, 1.5, 16) + one(MARKS.dunk, 0.75, 7);
+}
 
 /** Fills in where the camera is and what it looks at, and returns the lens. */
 export function gameCamera(t: number, aspect: number, pos: THREE.Vector3, look: THREE.Vector3) {
@@ -129,23 +158,61 @@ export function gameCamera(t: number, aspect: number, pos: THREE.Vector3, look: 
     // Eyes narrow on the rim as the ball gets there.
     fov = lerp(fov, t < 8 ? lerp(48, 64, smoothstep(t, 7.0, 7.4)) : lerp(64, 47, smoothstep(t, MARKS.release + 0.25, MARKS.swish)), own);
   }
+  // On the floor it stares at the spot where the block happens, so the ball comes straight down the middle of it.
+  const stare = smootherstep(t, MARKS.swat - 0.5, MARKS.swat - 0.08) * (1 - smoothstep(t, MARKS.lens + 0.01, MARKS.lens + 0.22));
+  if (stare > 0) look.lerp(HIT, stare);
+  // Afterwards it watches the ball go up, and 02 come for it.
+  const watch = smoothstep(t, MARKS.lens + 0.01, MARKS.lens + 0.15) * (1 - 0.55 * smootherstep(t, MARKS.lens + 0.12, MARKS.lens + 0.4)) * (1 - smootherstep(t, MARKS.pick - 0.25, MARKS.pick + 0.15));
+  if (watch > 0) look.lerp(ballTrack(t, ball), watch);
+  // Pushes in as the hand meets the ball.
+  fov -= 27 * smoothstep(t, MARKS.swat - 0.25, MARKS.swat + 0.03) * (1 - smoothstep(t, MARKS.leave, MARKS.leave + 0.12));
+
+  const his = hisAt(t);
+  const chase = smootherstep(t, 22.1, 22.75);
+  if (chase > 0) {
+    const f = clamp(t * data.fps - data.own.start, 0, data.own.at.length / 3 - 1.001);
+    const i = Math.floor(f) * 3;
+    const e = data.own.at;
+    eye.set(lerp(e[i], e[i + 3], f % 1) / 1000, lerp(e[i + 1], e[i + 4], f % 1) / 1000, lerp(e[i + 2], e[i + 5], f % 1) / 1000);
+    // The floor ahead of him, then the ring, then down through the net after the ball.
+    seen.set(eye.x + 6, eye.y - 2, eye.z * 0.5);
+    seen.lerp(back.copy(HOOP).setY(HOOP.y + 0.06), smootherstep(t, MARKS.up - 0.55, MARKS.take + 0.05));
+    seen.lerp(back.copy(HOOP).setY(1.75), smootherstep(t, MARKS.dunk + 0.02, MARKS.dunk + 0.42));
+    // Up alongside his right shoulder first, then sideways into his head, so the camera never goes through him.
+    pos.lerp(back.set(lerp(-2.6, 0.04, smootherstep(t, 22.3, 23.15)), 0.12, 0.72).multiply(side.set(1, 1 - his, 1 - his)).add(eye), chase);
+    look.lerp(seen, chase);
+    fov = lerp(fov, 68 + 6 * smoothstep(t, MARKS.take, MARKS.dunk - 0.1), chase);
+  }
   // Tall screens keep the width that matters by opening the lens.
   if (aspect < 1.05) fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(degToRad(fov / 2)) * lerp(1.45, 1.2, own)));
   return fov;
 }
 
+/** 1 while the ball is on the lens, or very nearly. */
+export const onLens = (t: number) => 1 - smoothstep(Math.abs(t - MARKS.lens), 0.012, 0.06);
+
 /**
  * How the page's scroll becomes the play. `PACE` pixels move it on by a second, more where it should
- * hang: the pass across the court, the catch, and the ball's flight.
+ * hang: the pass across the court, the catch, the ball's flight, the block, and the ball coming down.
  */
 const PACE = 400;
-/** Pixels for the ball to come up and cover the shooter's eyes, or to go back into his hands. */
-export const COVER = 1000;
 const hump = (t: number, a: number, b: number) => smoothstep(t, a - 0.3, a) * (1 - smoothstep(t, b, b + 0.3));
 const STEP = 1 / 60;
 const PIXELS = (() => {
   const p = [0];
-  for (let t = 0; t < LAST; t += STEP) p.push(p[p.length - 1] + STEP * PACE * (1 + hump(t, 7, MARKS.hold) + 1.6 * hump(t, MARKS.catch - 0.05, MARKS.hold) + 0.45 * hump(t, MARKS.release - 0.3, MARKS.swish)));
+  for (let t = 0; t < LAST; t += STEP) {
+    const slow =
+      hump(t, 7, MARKS.hold) +
+      1.6 * hump(t, MARKS.catch - 0.05, MARKS.hold) +
+      0.45 * hump(t, MARKS.release - 0.3, MARKS.swish) +
+      0.6 * hump(t, MARKS.swat - 0.5, MARKS.swat) +
+      // His hand stops the ball, and so does everything else. Then it comes at you.
+      5 * hump(t, MARKS.swat + 0.28, MARKS.leave - 0.28) +
+      2.6 * smoothstep(t, MARKS.swat, MARKS.leave) * (1 - smoothstep(t, MARKS.lens, MARKS.lens + 0.25)) +
+      // Time in the air on the way to the ring.
+      1.5 * hump(t, MARKS.take + 0.1, MARKS.dunk);
+    p.push(p[p.length - 1] + STEP * PACE * (1 + slow));
+  }
   return p;
 })();
 export const pixelsAt = (t: number) => {
@@ -162,6 +229,18 @@ export const timeAt = (px: number) => {
   }
   return clamp((a + clamp((px - PIXELS[a]) / (PIXELS[b] - PIXELS[a]), 0, 1)) * STEP, 0, LAST);
 };
-/** The scroll before the page about Aliasgar, and the scroll after it. */
-export const BEFORE = Math.round(pixelsAt(MARKS.hold)) + COVER;
-export const AFTERWARDS = COVER + Math.round(pixelsAt(LAST) - pixelsAt(MARKS.hold));
+
+/**
+ * The moments where the court goes dark and a full page takes over, in order. `cover` is how many pixels
+ * that takes: he carries the ball up to his own eyes, and later the ball lies on the lens.
+ */
+export const HOLDS = [
+  { at: MARKS.hold, cover: 1000 },
+  { at: MARKS.lens, cover: 520 },
+] as const;
+/** The scroll on the court before each page, and after the last one. */
+export const STRETCHES = [...HOLDS, null].map((next, i) => {
+  const last = HOLDS[i - 1];
+  const from = last ? pixelsAt(last.at) : 0;
+  return { from, enter: last?.cover ?? 0, leave: next?.cover ?? 0, length: Math.round((last?.cover ?? 0) + pixelsAt(next?.at ?? LAST) - from + (next?.cover ?? 0)) };
+});

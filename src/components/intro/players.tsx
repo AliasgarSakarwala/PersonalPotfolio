@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { createFingers, type HandLayer } from "./fingers";
-import { SHOOTER, eyesAt } from "./play";
+import { HIM, SHOOTER, eyesAt } from "./play";
 import { COUNTDOWN, rolesFor, type Clock, type Role } from "./timeline";
 
 const url = (id: string) => `/intro/${id}.glb`;
@@ -18,6 +18,8 @@ export const preloadPlayers = (small: boolean) =>
   useGLTF.preload([MOVES, ...rolesFor(small).map((r) => url(r.id))], false, true);
 
 type Layer = Role["tracks"][number] & { action: THREE.AnimationAction; length: number };
+
+const middle = new THREE.Vector3();
 
 function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.AnimationClip[] | null }) {
   const { scene } = useGLTF(url(role.id), false, true);
@@ -79,7 +81,7 @@ function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.A
     }
   }, [game]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const playing = clock.game >= 0 && !!game;
     const bringing = playing && !!game.bring && clock.close > 0;
     if (game) {
@@ -91,7 +93,11 @@ function Player({ role, clock, play }: { role: Role; clock: Clock; play: THREE.A
         game.bring.time = Math.min(clock.close, 0.999);
       }
     }
-    if (role.id === SHOOTER && rig.head) rig.head.scale.setScalar(playing && eyesAt(clock.game) > 0.55 ? 0.001 : 1);
+    // Whoever is looking cannot see his own head. It goes when the camera is about to be inside it.
+    if (rig.head && (role.id === SHOOTER || role.id === HIM)) {
+      const near = playing && (role.id === HIM ? clock.game > 22.9 && camera.position.distanceTo(rig.head.getWorldPosition(middle)) < 0.5 : eyesAt(clock.game) > 0.55);
+      rig.head.scale.setScalar(near ? 0.001 : 1);
+    }
     if (playing) {
       for (const l of rig.layers) l.action.enabled = false;
       game.action.time = Math.min(clock.game, game.action.getClip().duration - 0.001);

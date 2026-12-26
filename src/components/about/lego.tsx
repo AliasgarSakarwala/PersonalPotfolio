@@ -3,7 +3,7 @@
 import { Layer } from "./layer";
 import { Photo } from "./photo";
 import { cue } from "./story";
-import { ease, type View } from "./stage";
+import { ease, type View } from "../story/stage";
 
 /** Two photos, nothing clever: the bricks are the interesting part. */
 export function Lego() {

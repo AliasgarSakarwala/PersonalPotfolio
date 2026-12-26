@@ -1,11 +1,6 @@
 /* The page about Aliasgar. It is part of the same scroll, and starts and ends completely black. */
 
 .about {
-  position: relative;
-  z-index: 1;
-  /* Slides up under the pinned court, so its top is already in place when the lights come on. */
-  margin-top: -100dvh;
-  background: var(--background);
   color: #fff;
   --side: clamp(1.25rem, 4.5vw, 5.5rem);
   --night: #0b1130;
@@ -27,67 +22,6 @@
   line-height: 1.38;
   letter-spacing: -0.006em;
   text-wrap: pretty;
-}
-
-.about-ball {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.about-ball > div,
-.about-ball img {
-  width: 100%;
-  height: 100%;
-}
-
-.about-shut {
-  position: fixed;
-  z-index: 3;
-}
-
-.plate.about-back {
-  position: fixed;
-  top: max(1rem, env(safe-area-inset-top));
-  right: max(1.25rem, env(safe-area-inset-right));
-  z-index: 4;
-}
-
-.plate.about-play {
-  position: fixed;
-  right: max(1.25rem, env(safe-area-inset-right));
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  z-index: 2;
-  width: 6.25rem;
-  aspect-ratio: 2.5;
-}
-
-/* One pinned screen. Every part of the story lies on it, and they fade from one to the next. */
-
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow: clip;
-  background: var(--background);
-}
-
-.layer,
-.full {
-  position: absolute;
-  inset: 0;
-}
-
-.layer {
-  isolation: isolate;
-  background: var(--blue);
-}
-
-.layer:not(.hello) {
-  visibility: hidden;
 }
 
 /* Where the picture goes: always the same side. */
@@ -816,10 +750,6 @@
 
 .about[data-still] .end {
   min-height: 100dvh;
-}
-
-.about[data-still] .about-shut {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

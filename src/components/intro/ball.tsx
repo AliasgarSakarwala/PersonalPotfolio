@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { ballTrack, spinAt } from "./play";
+import { ballTrack, MARKS, onLens, spinAt } from "./play";
 import { BALL_R, RELEASE, TAP, ballAt, type Clock } from "./timeline";
 
 const { smoothstep, degToRad } = THREE.MathUtils;
@@ -46,11 +46,13 @@ export function Ball({ clock }: { clock: Clock }) {
     if (!ball) return;
     ball.position.copy(clock.ball);
     if (clock.game >= 0) {
+      // Seen from underneath the arena's lights do not reach it, so the floor lends it a little.
+      (ball.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.3 * (1 - smoothstep(Math.abs(clock.game - MARKS.lens), 0.3, 0.8));
       ball.rotation.set(0.75 - spinAt(clock.game), 0.5, 0.25);
       // Very wide screens need a touch more to be covered corner to corner. By then only leather is in view.
       const lens = camera as THREE.PerspectiveCamera;
       const corner = Math.sin(Math.atan(Math.tan(degToRad(lens.fov / 2)) * Math.hypot(1, lens.aspect)));
-      ball.scale.setScalar(1 + (Math.max(1, (corner * NEAR * 1.05) / BALL_R) - 1) * smoothstep(clock.close, 0.6, 0.84));
+      ball.scale.setScalar(1 + (Math.max(1, (corner * NEAR * 1.05) / BALL_R) - 1) * Math.max(smoothstep(clock.close, 0.6, 0.84), onLens(clock.game)));
       return;
     }
     const air = Math.max(0, Math.min(clock.play, TAP) - RELEASE);
@@ -61,7 +63,7 @@ export function Ball({ clock }: { clock: Clock }) {
   return (
     <mesh ref={ref} castShadow>
       <sphereGeometry args={[BALL_R, 64, 48]} />
-      <meshStandardMaterial map={map} normalMap={normalMap} roughness={0.62} envMapIntensity={0.7} />
+      <meshStandardMaterial map={map} normalMap={normalMap} emissiveMap={map} emissive="#ffffff" emissiveIntensity={0} roughness={0.62} envMapIntensity={0.7} />
     </mesh>
   );
 }

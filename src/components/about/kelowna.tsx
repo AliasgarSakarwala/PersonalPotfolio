@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { Layer } from "./layer";
 import { Photo } from "./photo";
 import { cue } from "./story";
-import { chance, ease, span, type View } from "./stage";
+import { chance, ease, span, type View } from "../story/stage";
 
 const CAPS = Array.from({ length: 9 }, (_, i) => ({ x: 4 + i * 11 + chance(i, 7) * 6, size: 4.5 + chance(i, 8) * 5.5, late: chance(i, 9) * 1.6, turn: (chance(i, 4) - 0.5) * 620 }));
 const HALF = "(max-width: 48rem) 100vw, 50vw";

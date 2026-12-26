@@ -3,7 +3,7 @@
 # Personal portfolio
 
 Aliasgar's portfolio for hiring managers. Basketball themed: the court is an interactive place,
-and different spots on it lead to pages such as personal and projects.
+and different spots on it lead to About me, Research, Experience, Projects, Contact and Resume.
 
 ## Ground rules
 
@@ -37,7 +37,7 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   `sign-wide.webp` and `sign-tall.webp` are pictures of it for the loading moment. If the sign or the
   countdown camera changes, those pictures must be captured again.
 - `lockers.tsx` is the quick menu. The nameplates are part of the picture `lockers-on/off.webp`, so
-  adding or renaming a section means a new render.
+  adding or renaming a section means a new render. Aliasgar had the Personal locker removed: About me covers it.
 - `buttons.tsx` holds every button: the Tip off board (shot clock drawn live, bulbs light with the same
   count) and the walnut nameplates. Their lettering is part of `public/intro/btn-*.webp`, so new wording
   means a new render. New buttons should use the same materials.
@@ -50,11 +50,13 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 
 ## The possession (`play.ts`, `play.json`, `public/intro/play.glb`)
 
-- The whole site is one scroll (`.roll` in `intro.tsx`): the play, the page about Aliasgar, the shot and
-  the next play. `show(at)` turns a scroll position into a moment, forwards or backwards. After the tap
+- The whole site is one scroll (`.roll` in `intro.tsx`): the play, the page about Aliasgar, the shot,
+  the block, Research and Experience, then the fast break and the dunk. `show(at)` turns a scroll position into a moment, forwards or backwards. After the tap
   nothing on the court moves unless someone scrolls. `PACE` in `play.ts` sets pixels per second of play.
 - The play is one long baked take with everyone in it: a Hammer set (02 drives baseline, kicks to the near
-  corner), the catch, the corner three in first person, the inbound, and 02 guarding the ball.
+  corner), the catch, the corner three in first person, the inbound, 34 pulling up, the block, and
+  02 scooping the loose ball, running the floor and dunking it through his own eyes. It stops at `LAST`,
+  hanging on the ring, where Projects will take over.
 - `play.glb` has the movement, `play.json` the ball, the shooter's eyes, finger shapes and marks. They
   are made together, so replace both or neither. The camera is written by hand in `play.ts`.
 - Movement is recorded basketball (CMU subjects 6, 9, 16, 102) matched to each route, with planted feet
@@ -70,8 +72,17 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   never seen. The page's ball then rolls in and lights the name. The end of the page is the reverse.
 - The address changes to `/about` and back as the scroll passes.
 - "Skip play", the lockers, "Back to court" and the browser's back button jump with a short blackout.
-- The next sections should work the same way: a pass, black, a full page, black, then the
-  play carries on, all on the same scroll.
+- `HOLDS` in `play.ts` lists the moments where a page takes over. Each one goes black, shows the full page, and
+  the play carries on, all on the same scroll. To add a page: a hold, an entry in `PAGES` and `PLACES` in
+  `intro.tsx`, a route, and its locker in `lockers.tsx`.
+- The block has to hit hard: both hands meet on the ball, everything nearly stops (`swat` to `leave`), light and sweat
+  fly (`impact.tsx`), the camera is knocked about (`jolt`), and the ball comes straight at the lens and breaks it
+  (`crack.tsx`). The lens lies on the floor, so that is the ball's first touch of the ground (`lens`). The ball's path was
+  made for that exact spot (`floorcam` in `play.json`), so never move `FLOOR` by hand.
+- Dribbling hands ride the ball up, push it down with the whole arm, snap the wrist and come back up to meet it. He
+  noticed at once when they stayed still. 02 opens his hips and runs beside his man on defence. He must never spin round.
+- The dunk: the camera comes up beside his right shoulder, then sideways into his head (`hisAt`), so it never passes
+  through his body. His head is hidden only while the camera is inside it.
 - Agreed: full pages, never small panels over the court. One "Back to court" button, top right.
 
 ## About the player
@@ -105,3 +116,15 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 - The friends photo in `newyork` is cropped above the knees at Aliasgar's request. Keep feet out of it.
 - The chess finish is a real mate: Nf7 with the black king on h8, rook g8, pawns g7 and h7.
 - The internship line belongs on the Contact page, which is not built yet.
+
+## Research and Experience (`src/components/work/`)
+
+- One page with two rooms and two addresses. Research is a dark film room: one long chalkboard in a projector's
+  light, with real basketball sets drawn beside each project. Then the ball comes up through it, the view follows it
+  to the roof, and Experience is bright and warm, with a felt banner for each job. No blue room here: that is About.
+- `plan.ts` has all the words and works out all the timing from them. Everything in it is a placeholder until
+  Aliasgar sends his own. Add or remove entries freely, and never invent any.
+- Opened from their own lockers, each room stands alone, like About.
+- `story/player.tsx` is the engine every self-playing page runs on (About too): one clock in seconds of story, the
+  Pause plate, wheel, touch and keys, the ball, and the dark at both ends.
+- Chalk is drawn live on one canvas (`chalk.ts`). The felt, the steel and the board are pictures in `public/work/`.
