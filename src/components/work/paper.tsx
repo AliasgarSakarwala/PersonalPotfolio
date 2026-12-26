@@ -9,7 +9,7 @@ const PASS = 3;
 const FUTURES = 64;
 const STEPS = 56;
 
-const soft = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
+export const soft = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 const [grading, retiring] = PAPER;
 
 /** One life's savings, from today to retirement. The same every time it is drawn. */
@@ -35,7 +35,7 @@ function parts(text: string, from: number) {
   });
 }
 
-function Words({ text, from }: { text: string; from: number }) {
+export function Words({ text, from }: { text: string; from: number }) {
   return parts(text, from).map((p, i) =>
     p.mark ? (
       <mark key={i} data-at={p.at} data-for={p.for}>
@@ -148,56 +148,78 @@ function Futures() {
   );
 }
 
+/** Every line as it is read, and the pen or highlighter going over the parts that matter. */
+export function readWords(el: HTMLElement) {
+  const lines = [...el.querySelectorAll<HTMLElement>("[data-cue]")].map((e) => ({ e, at: Number(e.dataset.cue) }));
+  const marks = [...el.querySelectorAll<HTMLElement>("mark")].map((e) => ({ e, at: Number(e.dataset.at), for: Number(e.dataset.for) }));
+  return (t: number) => {
+    for (const l of lines) l.e.style.opacity = ease(t, l.at - 0.1, l.at + 0.45).toFixed(3);
+    for (const m of marks) m.e.style.setProperty("--drawn", `${(smooth(span(t, m.at, m.at + m.for)) * 100).toFixed(1)}%`);
+  };
+}
+
+/** Columns of words that may not fit on a small screen, and move up as they are read. */
+export function readColumns(el: HTMLElement) {
+  const columns = [...el.querySelectorAll<HTMLElement>('[data-is="column"]')].map((c) => ({ box: c, inner: c.firstElementChild as HTMLElement, over: 0 }));
+  return {
+    measure: () => columns.forEach((c) => (c.over = Math.max(0, c.inner.offsetHeight - c.box.clientHeight))),
+    paint: (t: number, cues: readonly (readonly number[])[]) =>
+      columns.forEach((c, i) => {
+        const [from, to] = [cues[i][Math.min(1, cues[i].length - 1)], cues[i][cues[i].length - 1] + 1];
+        const moved = c.over * smooth(span(t, from, to));
+        c.inner.style.transform = c.over ? `translate3d(0, ${(-moved).toFixed(1)}px, 0)` : "";
+        c.box.style.setProperty("--cut", span(moved, 0, 24).toFixed(2));
+      }),
+  };
+}
+
 /** Finds everything once and gives back what draws the paper at any moment. */
-export function readPaper(el: HTMLElement) {
+export function readPaper(page: HTMLElement) {
+  const el = page.querySelector<HTMLElement>('[data-is="film"]')!;
+  if (!el) return null;
+  const film = el;
   const one = <T extends Element = HTMLElement>(name: string) => el.querySelector<T>(`[data-is="${name}"]`)!;
   const all = <T extends Element = HTMLElement>(name: string) => [...el.querySelectorAll<T>(`[data-is="${name}"]`)];
-  if (!one("film")) return null;
-  const film = one("film");
   const paper = one("paper");
   const [title, by, abstract, unlit, score, stamp, rejected, again] = ["title", "by", "abstract", "unlit", "score", "stamp", "rejected", "again"].map((n) => one(n));
   const strike = one<SVGPathElement>("strike");
   const dots = all<SVGCircleElement>("dot");
   const chart = one<HTMLCanvasElement>("chart");
   const figures = all("figure");
-  const columns = all("column").map((c) => ({ box: c, inner: c.firstElementChild as HTMLElement, over: 0 }));
-  const lines = [...el.querySelectorAll<HTMLElement>("[data-cue]")].map((e) => ({ e, at: Number(e.dataset.cue) }));
+  const columns = readColumns(el);
+  const words = readWords(el);
+  const cues = PAPER.map((p) => p.cues);
   const heads = [...el.querySelectorAll<HTMLElement>(".study h3")];
-  const marks = [...el.querySelectorAll<HTMLElement>("mark")].map((e) => ({ e, at: Number(e.dataset.at), for: Number(e.dataset.for) }));
   let size = "";
   const show = (e: HTMLElement | SVGElement, u: number) => (e.style.opacity = u.toFixed(3));
 
+  /** `up` is how far the whole paper has gone off the top, in screens. */
   return (t: number, view: View, up: number) => {
     const { w, h, still } = view;
-    const seen = still || up < 1.02;
+    const seen = still || up < 1;
     if (!still) film.style.visibility = seen ? "inherit" : "hidden";
     if (!seen) return;
     const fresh = `${w} ${h} ${document.fonts.status}`;
     if (fresh !== size) {
       size = fresh;
-      for (const c of columns) c.over = Math.max(0, c.inner.offsetHeight - c.box.clientHeight);
+      columns.measure();
     }
     if (!still) {
       let y = 0;
       PAPER.forEach((p, i) => (y = mix(y, (i + 1) * PART, soft(span(t, p.at - 0.2, p.at + GLIDE)))));
-      film.style.transform = `translate3d(0, ${(up * h).toFixed(1)}px, 0)`;
+      film.style.transform = `translate3d(0, ${(-up * h).toFixed(1)}px, 0)`;
       paper.style.transform = `translate3d(0, ${(-y * h).toFixed(1)}px, 0)`;
       show(unlit, 1 - ease(t, 0.1, 1.2));
-      // Small screens may not fit a whole part, so the words move up as they are read.
-      columns.forEach((c, i) => {
-        const cues = PAPER[i].cues;
-        c.inner.style.transform = c.over ? `translate3d(0, ${(-c.over * smooth(span(t, cues[1], cues[cues.length - 1] + 1))).toFixed(1)}px, 0)` : "";
-      });
+      columns.paint(t, cues);
     }
     show(title, ease(t, 0.5, 1.2));
     show(by, ease(t, 0.9, 1.5));
     show(abstract, ease(t, OPENING - 0.2, OPENING + 0.4));
-    for (const l of lines) show(l.e, ease(t, l.at - 0.1, l.at + 0.45));
+    words(t);
     PAPER.forEach((p, i) => {
       show(heads[i], ease(t, p.at + GLIDE * 0.35, p.at + GLIDE * 0.75));
       show(figures[i], ease(t, p.at + GLIDE * 0.4, p.at + GLIDE * 0.9));
     });
-    for (const m of marks) m.e.style.backgroundSize = `${(smooth(span(t, m.at, m.at + m.for)) * 100).toFixed(1)}% 82%`;
 
     // Figure 1: the same answer, marked over and over.
     const from = grading.cues[1] - 0.2;

@@ -125,18 +125,25 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   Site copies are in `public/about/`, cropped, converted to sRGB, with no hidden data.
 - The friends photo in `newyork` is cropped above the knees at Aliasgar's request. Keep feet out of it.
 - The chess finish is a real mate: Nf7 with the black king on h8, rook g8, pawns g7 and h7.
+- Contact, his idea: after Projects he walks off to the locker room, someone in the stands asks for a signature, and what
+  he signs is all his contact details. It closes the site, so Projects has to lead into it. Not designed yet.
 - The internship line belongs on the Contact page, which is not built yet.
 
 ## Research and Experience (`src/components/work/`)
 
-- One page with two parts and two addresses. Aliasgar does not want the Research look related to basketball: it is a
+- One page with two parts and two addresses. Aliasgar does not want either related to basketball. Research is a
   real research paper (`paper.tsx`), set in STIX Two Text, with line numbers like a draft in review, a highlighter that
-  picks out key phrases, and two live figures. Then the view goes up off the top of the paper to Experience.
+  picks out key phrases, and two live figures. Experience is the résumé under it (`cv.tsx`): the same print, a blue pen
+  instead of the highlighter, and a live figure for every role. The technical roles are on the front. Then the page is
+  lifted over the top like a clipboard sheet, and the roles that surprise recruiters are on the back (`FRONT`).
 - Figure 1 marks one answer over and over; Figure 2 draws many possible futures. Both are made up and say so in their
   captions. Keep it that way until he has results to show. The client data behind the robo-advisor is confidential.
-- `plan.ts` has all the words and works out all the timing from them. Words between asterisks get the highlighter.
+- `plan.ts` has all the words and works out all the timing from them. Words between asterisks get the highlighter or the pen.
   The research words are agreed with him. No supervisors' names, no conference name and no paper title.
-- Experience still has placeholder words and the first look (felt banners). He wants that changed too. Never invent jobs.
+- Experience is a brief, light overview for anyone, not a list of what he did: he said that would make it a resume again.
+  No photos there and no Oeson internship, both his call. The students' union part is backed by the union's own minutes
+  (suo.ca): on the board 2024-2025, chair of the Oversight Committee, budget, regulations, clubs, mental health, food
+  security. The hospital plan, ballot and agenda are made up and say so. Never show other people's names.
 - Opened from their own lockers, each part stands alone, like About.
 - `story/player.tsx` is the engine every self-playing page runs on (About too): one clock in seconds of story, the
   wheel, touch and keys, the ball, and the dark at both ends.

@@ -2,14 +2,14 @@
  * Research and Experience: what they say, and when. Everything is in seconds of story, and every time is worked
  * out from how long the words take to read, so entries can be added, removed or rewritten freely.
  *
- * Research is in Aliasgar's own words, agreed with him. JOBS IS STILL A PLACEHOLDER: never fill it in for him.
+ * All of it is Aliasgar's own story, in his own words with the grammar fixed. Never add facts for him.
  */
 
-/** Words between two asterisks are picked out with a highlighter. */
+/** Words between two asterisks are picked out: with a highlighter in Research, with a pen in Experience. */
 export const ABSTRACT = "I love doing research, and I’m grateful to do it in computer science, where *new things never stop coming out* and there’s always another area to explore.";
 
 export type Study = { title: string; said: readonly string[]; figure: string };
-export type Job = { place: string; role: string; when: string; said: readonly string[] };
+export type Job = { place: string; role: string; when?: string; said: readonly string[]; figure: string };
 
 export const STUDIES: readonly Study[] = [
   {
@@ -34,10 +34,55 @@ export const STUDIES: readonly Study[] = [
   },
 ];
 
+export const SUMMARY = "Some of it is what you’d expect from a computer science student. *Some of it isn’t.*";
+
+/** The first `FRONT` are on the front of the résumé, the rest on the back. Every place needs a figure in `cv.tsx`. */
+export const FRONT = 2;
 export const JOBS: readonly Job[] = [
-  { place: "First place", role: "Your role", when: "Start to end", said: ["What you were there to do goes here, in one line.", "Then the thing you are proudest of from your time there, with a number if you have one."] },
-  { place: "Second place", role: "Your role", when: "Start to end", said: ["What you were there to do goes here, in one line.", "Then the thing you are proudest of from your time there, with a number if you have one."] },
-  { place: "Third place", role: "Your role", when: "Start to end", said: ["What you were there to do goes here, in one line.", "Then the thing you are proudest of from your time there, with a number if you have one."] },
+  {
+    place: "UBC",
+    role: "Research assistant",
+    when: "Summer 2026",
+    said: [
+      "Right after graduation, I stayed on at UBC as a research assistant to *keep my robo-advisor research going.*",
+      "That meant a lot of *trying things, breaking them, and trying again.*",
+      "Then I wrote it all up as a paper, which meant squeezing a whole thesis into *eight pages.* A lot of good sentences didn’t make it.",
+    ],
+    figure: "The research piling up, then becoming a paper. Page counts not to scale, except the eight.",
+  },
+  {
+    place: "Interior Health",
+    role: "Software engineering intern",
+    when: "Summer 2025",
+    said: [
+      "The summer before that, I did something completely different.",
+      "A small team of us, all students, built a much-needed *mobile wayfinding app* for the emergency hospital in Kelowna.",
+      "Because if there’s one place you don’t want to be walking in circles, *it’s a hospital.*",
+    ],
+    figure: "Finding Emergency, without the app in red and with it in blue. A made-up hospital, not the real one.",
+  },
+  {
+    place: "UBC Students’ Union",
+    role: "Director at Large",
+    when: "2024 to 2025",
+    said: [
+      "What surprises most recruiters is *what I’ve done outside of tech.*",
+      "I ran for Director at Large of the students’ union, and sat on the *2024–2025 board of directors.*",
+      "The board runs the union. We signed off on the budget, set the rules, approved student clubs, and pushed for things like *mental health services and food security.*",
+      "I also chaired the Oversight Committee, which *keeps the president and vice-presidents accountable.* So yes, I checked their homework.",
+    ],
+    figure: "A made-up ballot and agenda, with everyone else’s name blacked out.",
+  },
+  {
+    place: "lululemon",
+    role: "Educator",
+    said: [
+      "I also worked at lululemon as an educator, and I learned *a lot more than how to fold.*",
+      "Be on time. Be really kind to everyone around you. And communication is *literally king.*",
+      "Most of all, be there for your co-workers. They’re the people you spend most of your time with, and *they’ll be there for you too.*",
+    ],
+    figure: "How to fold a T-shirt.",
+  },
 ];
 
 /** The same reading pace as the About page. */
@@ -71,14 +116,18 @@ function lay<T extends { said: readonly string[] }>(items: readonly T[], from: n
 
 const research = lay(STUDIES, TITLE, (p) => p.title);
 export const PAPER = research.laid;
-/** The view goes up off the top of the paper, all the way to the roof. */
-export const RISE = research.end;
-export const CLIMB = 4;
-const jobs = lay(JOBS, RISE + CLIMB + 2.6, (j) => `${j.place} ${j.role} ${j.when}`);
-export const BANNERS = jobs.laid;
+/** The paper runs out, and the résumé comes up after it. */
+export const NEXT = research.end;
+export const ARRIVE = NEXT + GLIDE + 0.2;
+export const SUMMED = ARRIVE + 0.5;
+const jobs = lay(JOBS, SUMMED + read(SUMMARY) + 0.8, (j) => `${j.place} ${j.role} ${j.when ?? ""}`);
+export const ROLES = jobs.laid;
+/** The last thing it says on the way back to the court. Left out when the page stands alone. */
+export const ONWARD = "Anyway, there’s still a loose ball to get to.";
+const END = jobs.end + 1;
 
 /** `from` and `hold` are where each half begins and stops when it stands on its own. */
-export const RESEARCH = { from: 0, land: 1.4, hold: RISE };
-export const EXPERIENCE = { from: RISE + CLIMB * 0.62, land: RISE + CLIMB + 0.6, hold: jobs.end };
-export const HOLD = jobs.end;
+export const RESEARCH = { from: 0, land: 1.4, hold: NEXT };
+export const EXPERIENCE = { from: ARRIVE, land: ARRIVE + 0.4, hold: END };
+export const HOLD = END + 1.6;
 export const TOTAL = HOLD + 4.4;
