@@ -1,0 +1,836 @@
+/* The page about Aliasgar. It is part of the same scroll, and starts and ends completely black. */
+
+.about {
+  position: relative;
+  z-index: 1;
+  /* Slides up under the pinned court, so its top is already in place when the lights come on. */
+  margin-top: -100dvh;
+  background: var(--background);
+  color: #fff;
+  --side: clamp(1.25rem, 4.5vw, 5.5rem);
+  --night: #0b1130;
+  --blue: #1029a0;
+}
+
+.about h3 {
+  font-size: clamp(2.25rem, min(5.2vw, 10.4dvh), 6.25rem);
+  font-weight: 800;
+  font-stretch: 110%;
+  line-height: 1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.about p {
+  font-size: clamp(1.1875rem, min(1.85vw, 3.4dvh), 2.125rem);
+  font-weight: 560;
+  line-height: 1.38;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+}
+
+.about-ball {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.about-ball > div,
+.about-ball img {
+  width: 100%;
+  height: 100%;
+}
+
+.about-shut {
+  position: fixed;
+  z-index: 3;
+}
+
+.plate.about-back {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1.25rem, env(safe-area-inset-right));
+  z-index: 4;
+}
+
+.plate.about-play {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  width: 6.25rem;
+  aspect-ratio: 2.5;
+}
+
+/* One pinned screen. Every part of the story lies on it, and they fade from one to the next. */
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
+  background: var(--background);
+}
+
+.layer,
+.full {
+  position: absolute;
+  inset: 0;
+}
+
+.layer {
+  isolation: isolate;
+  background: var(--blue);
+}
+
+.layer:not(.hello) {
+  visibility: hidden;
+}
+
+/* Where the picture goes: always the same side. */
+.art {
+  position: absolute;
+  inset: 0 0 0 50%;
+  overflow: clip;
+}
+
+:is(.art, .full) > canvas,
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.art img {
+  object-fit: cover;
+}
+
+/* The running text. The line being told is always at the same height. */
+.telling {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  overflow: clip;
+  opacity: 0;
+  color: #fff;
+  transition: color 260ms linear;
+  mask: linear-gradient(transparent 5%, #000 22%, #000 74%, transparent 97%);
+  pointer-events: none;
+}
+
+.telling[data-ink] {
+  color: var(--night);
+}
+
+.telling > div {
+  position: absolute;
+  top: 34%;
+  right: clamp(1.5rem, 3.4vw, 4rem);
+  left: var(--side);
+}
+
+.about .telling p {
+  padding-bottom: 0.62em;
+  font-size: clamp(1.625rem, min(3vw, 5.7dvh), 3.75rem);
+  font-weight: 720;
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+
+.flood {
+  position: absolute;
+  inset: 0;
+  background: var(--blue);
+  clip-path: var(--flood, circle(0));
+}
+
+/* Aliasgar */
+
+.hello {
+  background: var(--background);
+}
+
+.hello h2 {
+  position: absolute;
+  bottom: clamp(2rem, 6dvh, 4.5rem);
+  left: calc(var(--side) - 0.05em);
+  font-size: min(18.6vw, 62dvh);
+  font-weight: 850;
+  font-stretch: 112%;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  transform-origin: 0 0;
+}
+
+.floor {
+  position: absolute;
+  bottom: 0.19em;
+}
+
+/* Dark bulbs until the ball has rolled past. */
+.hello [data-letter] {
+  display: inline-block;
+  color: #12162a;
+  transition: color 160ms ease-out;
+}
+
+.hello [data-letter][data-on] {
+  color: #fff;
+  animation: strike 240ms steps(1);
+}
+
+.hello .words {
+  position: absolute;
+  left: var(--side);
+  top: calc(var(--under, 40dvh) + clamp(1rem, 4.5dvh, 3rem));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 3.4dvh, 2.25rem);
+  width: min(80vw, 76rem);
+}
+
+.about .hello h3 {
+  font-size: clamp(2.5rem, min(6.4vw, 12dvh), 7.5rem);
+}
+
+.hello .words p {
+  max-width: 42ch;
+  font-size: clamp(1.3125rem, min(2.8vw, 4.9dvh), 3.25rem);
+  line-height: 1.3;
+}
+
+.formal {
+  position: relative;
+  width: fit-content;
+}
+
+.formal svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.formal path {
+  fill: none;
+  stroke: var(--clay);
+  stroke-width: clamp(4px, 0.5vw, 8px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+/* Dubai: squared paper, then pixels */
+
+.dubai {
+  background: linear-gradient(#cfd9f5 0 0) 0 0 / 1px var(--square, 40px), linear-gradient(#cfd9f5 0 0) 0 0 / var(--square, 40px) 1px, #fff;
+  background-image: repeating-linear-gradient(90deg, #cfd9f5 0 1px, transparent 1px var(--square, 40px)), repeating-linear-gradient(#cfd9f5 0 1px, transparent 1px var(--square, 40px));
+  background-size: auto;
+}
+
+.kid {
+  position: absolute;
+  top: 15%;
+  right: 9vw;
+  width: min(33vw, 62dvh);
+  aspect-ratio: 1.31;
+  rotate: 2deg;
+}
+
+.sums {
+  position: absolute;
+  right: 5vw;
+  bottom: 7%;
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+  gap: 3dvh 2.5vw;
+  width: 42vw;
+  height: 23%;
+}
+
+.sums svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sums path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+.sums .tick {
+  stroke: #b8621f;
+  stroke-width: 2.4;
+}
+
+.dubai canvas {
+  image-rendering: pixelated;
+}
+
+/* UBC */
+
+.ubc .art img {
+  object-position: 50% 22%;
+}
+
+.caps {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.caps svg {
+  position: absolute;
+  top: 102%;
+}
+
+/* Kelowna */
+
+.lake {
+  background: linear-gradient(#2456b0, #1433a0 40%, #0a1a66);
+}
+
+.catch figure {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(39vw, 78dvh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  transform-origin: 50% 0;
+}
+
+.catch figure::before {
+  /* The clip each one hangs from. */
+  content: "";
+  position: absolute;
+  top: -0.9rem;
+  left: calc(50% - 0.5rem);
+  z-index: 1;
+  width: 1rem;
+  height: 1.7rem;
+  border-radius: 0.2rem;
+  background: var(--clay);
+}
+
+.catch .line {
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: rgb(255 255 255 / 0.8);
+}
+
+.leaving {
+  background: #0a0f24;
+}
+
+.leaving img {
+  object-position: 62% 40%;
+}
+
+/* New York */
+
+.newyork {
+  background: linear-gradient(var(--background), #0a1030 70%);
+}
+
+.newyork .art > canvas {
+  mask: linear-gradient(90deg, transparent, #000 14%);
+}
+
+.cover {
+  opacity: 0;
+}
+
+.cover img {
+  object-position: 46% 30%;
+}
+
+.cover:last-child img {
+  object-position: 56% 50%;
+}
+
+.wall {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(4, 1fr);
+  gap: clamp(0.75rem, 1.7vw, 1.75rem);
+  padding: clamp(5.5rem, 13dvh, 8rem) var(--side) clamp(5rem, 11dvh, 6.5rem) 0;
+  background: #0a1030;
+  opacity: 0;
+}
+
+.wall div {
+  position: relative;
+  overflow: clip;
+  background: #161d47;
+  box-shadow: inset 0 0 0 clamp(4px, 0.45vw, 7px) #080c24;
+}
+
+.wall div::before {
+  content: "";
+  position: absolute;
+  inset: clamp(4px, 0.45vw, 7px);
+  background: linear-gradient(#ffd9a0, #f0ab62);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.wall svg {
+  position: absolute;
+  inset: auto clamp(4px, 0.45vw, 7px) clamp(4px, 0.45vw, 7px);
+  height: 66%;
+  opacity: 0;
+  transform: translateY(30%);
+  transition: opacity 200ms var(--ease-out), transform 420ms var(--ease-out);
+}
+
+.wall span {
+  position: absolute;
+  inset: 9% 0 auto;
+  color: #2a1503;
+  font-size: clamp(0.875rem, 1.45vw, 1.625rem);
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out) 60ms;
+}
+
+.wall [data-on]::before,
+.wall [data-on] :is(svg, span) {
+  opacity: 1;
+  transform: none;
+}
+
+/* Chess and sports */
+
+.chess {
+  background: var(--blue);
+}
+
+.chess .art {
+  left: 48%;
+}
+
+.sports > .art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(12 32 128 / 0.66);
+}
+
+.sports > .art img {
+  object-position: 12% 50%;
+}
+
+.sports ul {
+  position: absolute;
+  inset: 0 0 0 7%;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: 1.4dvh;
+}
+
+.sports li {
+  position: relative;
+  color: rgb(255 255 255 / 0.45);
+  font-size: min(8vw, 17dvh);
+  font-weight: 850;
+  font-stretch: 104%;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  transition: color 220ms var(--ease-out);
+}
+
+.sports li[data-on] {
+  color: #fff;
+}
+
+[data-l] {
+  display: inline-block;
+}
+
+.sports [data-thing] {
+  position: absolute;
+  top: 0.06em;
+  left: 0;
+  width: 0.24em;
+  opacity: 0;
+}
+
+.sports li:nth-child(2) [data-thing] {
+  width: 0.5em;
+}
+
+.loud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--blue);
+  opacity: 0;
+}
+
+.loud .art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, rgb(9 18 70 / 0.62) 62%, rgb(9 18 70 / 0.8));
+}
+
+.loud img {
+  object-position: 62% 50%;
+}
+
+.loud > :is(h3, p) {
+  position: absolute;
+  left: var(--side);
+}
+
+.loud > h3 {
+  bottom: 13dvh;
+}
+
+.loud > p {
+  bottom: 5dvh;
+}
+
+.about .loud h3 {
+  margin-left: -0.05em;
+  font-size: min(17.4vw, 52dvh);
+  font-weight: 900;
+  font-stretch: 100%;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+.loud [data-l] {
+  transform-origin: 50% 82%;
+}
+
+.about .loud p {
+  font-size: clamp(1.625rem, min(3vw, 5.7dvh), 3.75rem);
+  font-weight: 720;
+  line-height: 1.1;
+}
+
+/* LEGO */
+
+.lego img {
+  object-position: 52% 50%;
+}
+
+.layover {
+  display: grid;
+  place-items: center;
+  background: var(--blue);
+  opacity: 0;
+}
+
+.layover figure {
+  display: grid;
+  gap: 1rem;
+}
+
+.layover figure > div {
+  position: relative;
+  width: min(42vw, 78dvh * 0.798);
+  aspect-ratio: 0.798;
+}
+
+.layover figcaption {
+  font-size: clamp(1rem, 1.25vw, 1.375rem);
+  font-weight: 560;
+}
+
+/* The way back */
+
+.end {
+  background: var(--background);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.25rem, 3.6dvh, 2.25rem);
+  padding-inline: var(--side);
+  text-align: center;
+}
+
+.end :is(h3, p) {
+  position: relative;
+  max-width: 21ch;
+  opacity: var(--said, 1);
+}
+
+.end p {
+  max-width: none;
+}
+
+.about[data-alone] .end p {
+  display: none;
+}
+
+.slot {
+  flex: none;
+  width: min(44vw, 36dvh);
+  aspect-ratio: 1;
+}
+
+/* Tall and narrow screens: words on top, pictures below. */
+
+@media (max-aspect-ratio: 105/100), (max-width: 47.99rem) {
+  .art {
+    inset: 45% 0 0;
+  }
+
+  .chess .art {
+    left: 0;
+  }
+
+  .telling {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 45%;
+    mask: linear-gradient(transparent 14%, #000 27%, #000 70%, transparent);
+  }
+
+  .telling > div {
+    top: 27%;
+    right: var(--side);
+  }
+
+  .about .telling p {
+    font-size: clamp(1.4375rem, min(6.4vw, 3.5dvh), 2.75rem);
+  }
+
+  .hello .words {
+    top: calc(var(--under, 30dvh) + 1.5rem);
+    width: calc(100% - var(--side) * 2);
+  }
+
+  .hello .words p {
+    font-size: clamp(1.4375rem, 6.1vw, 2.25rem);
+  }
+
+  .kid {
+    top: 45%;
+    right: 12vw;
+    width: min(76vw, 42dvh);
+  }
+
+  .sums {
+    right: var(--side);
+    bottom: 9%;
+    left: var(--side);
+    width: auto;
+    height: 13%;
+  }
+
+  .newyork .art > canvas {
+    mask: none;
+  }
+
+  .catch figure {
+    width: min(82vw, 45dvh * var(--ratio));
+  }
+
+  .wall {
+    gap: 0.625rem;
+    padding: 0 var(--side) 5rem;
+  }
+
+  .wall span {
+    inset-block-start: 6%;
+    font-size: clamp(0.75rem, 3.3vw, 1.25rem);
+  }
+
+  .sports > .art img {
+    object-position: 50% 74%;
+  }
+
+  .sports ul {
+    padding-bottom: 3rem;
+  }
+
+  .sports li {
+    font-size: min(15.6vw, 9.4dvh);
+  }
+
+  .loud > h3 {
+    bottom: 22dvh;
+  }
+
+  .loud > p {
+    bottom: 15dvh;
+  }
+
+  .layover {
+    place-items: start center;
+  }
+
+  .layover figure > div {
+    width: min(76vw, 39dvh * 0.798);
+  }
+}
+
+/* Phones held sideways */
+
+@media (max-height: 30rem) and (min-aspect-ratio: 105/100) {
+  .layover {
+    justify-items: start;
+  }
+
+  .layover figure > div {
+    width: 60dvh;
+  }
+}
+
+/* No motion: the finished picture, then its words, one part after another. */
+
+.about[data-still] :is(.stage, .layer, .full, .art, .cover, .loud) {
+  position: relative;
+  inset: auto;
+  height: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+.about[data-still] .stage {
+  overflow: visible;
+}
+
+.about[data-still] :is(.full, .art:not(.catch), .cover) {
+  height: 70dvh;
+}
+
+.about[data-still] .newyork .art {
+  display: grid;
+  gap: 1rem;
+  height: auto;
+}
+
+.about[data-still] .newyork canvas {
+  position: relative;
+  height: 60dvh;
+}
+
+.about[data-still] :is(.caps, .wall, .line, .sums) {
+  display: none;
+}
+
+.about[data-still] .told {
+  display: grid;
+  gap: 1.25rem;
+  padding: 3rem var(--side) 5rem;
+}
+
+.about[data-still] .told p {
+  max-width: 46ch;
+  font-size: clamp(1.375rem, 2.2vw, 2.25rem);
+}
+
+.about[data-still] .dubai {
+  background: var(--night);
+}
+
+.about[data-still] .kid {
+  top: 9%;
+  right: auto;
+  left: var(--side);
+  z-index: 1;
+  width: min(26vw, 40dvh);
+}
+
+.about[data-still] .hello {
+  min-height: 100dvh;
+  padding: 6rem var(--side) 4rem;
+}
+
+.about[data-still] .hello :is(h2, .words) {
+  position: relative;
+  inset: auto;
+  transform: none !important;
+}
+
+.about[data-still] .hello .words {
+  margin-top: 2rem;
+}
+
+.about[data-still] .ubc .art {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.about[data-still] .ubc .art img {
+  position: relative !important;
+  min-height: 0;
+}
+
+.about[data-still] .catch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  padding: 6rem var(--side) 0;
+}
+
+.about[data-still] .catch figure {
+  position: relative;
+  width: auto;
+  height: 24rem;
+  max-width: 100%;
+  margin: 0;
+}
+
+.about[data-still] .sports li {
+  color: #fff;
+}
+
+.about[data-still] .loud {
+  height: 100dvh;
+}
+
+.about[data-still] .layover {
+  height: auto;
+  padding-top: 3rem;
+}
+
+.about[data-still] .end {
+  min-height: 100dvh;
+}
+
+.about[data-still] .about-shut {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hello [data-letter][data-on] {
+    animation: none;
+  }
+
+  .telling,
+  .wall *,
+  .wall div::before,
+  .sports li {
+    transition: none;
+  }
+}

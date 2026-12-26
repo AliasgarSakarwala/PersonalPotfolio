@@ -1,30 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Plate } from "../intro/buttons";
+import "./about.css";
+import { Dubai } from "./dubai";
+import { End } from "./end";
+import { Hello } from "./hello";
+import { Chess, Sports } from "./hours";
+import { Lake, Leaving, Ubc } from "./kelowna";
+import { Lego } from "./lego";
+import { NewYork } from "./newyork";
+import { AwakeContext, clamp01, ease, mix, StageContext, StillContext, type Circle, type Paint, type Stage, type View } from "./stage";
+import { cue, HOLD, LINES, PARTS, PER, TOTAL } from "./story";
 
-type Circle = { x: number; y: number; r: number };
+type Scene = { el: HTMLElement; from: number; to: number; paint: Paint; beats: { el: HTMLElement; from: number }[]; fresh: boolean };
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const mix = (a: number, b: number, u: number) => a + (b - a) * u;
-const smooth = (u: number) => u * u * (3 - 2 * u);
-const span = (n: number, a: number, b: number) => clamp01((n - a) / (b - a));
-
-const NAME = "Aliasgar";
-/** How far into the first section the name is lit, the colour is in and everything can be read. */
-export const LIT = 0.97;
-/** Where the route's two stops are, as a share of the drawn line. */
-const STOPS = [0.18, 0.86];
 /** Widths the ball is drawn at. Scaling a big one down or a small one up would blur it. */
 const SIZES = [72, 260, 800];
+/** Dark words while the paper is up, and room for the giant word. */
+const PAPER = PARTS.dubai[0] + cue("gaming") - 0.2;
+const HOOPS = PARTS.sports[0] + cue("hoops");
+/** Half the length of the fade between two parts, in seconds. */
+const FADE = 0.4;
+/** How long it waits after someone scrolls before it carries on by itself. */
+const REST = 900;
 
 /**
- * A temporary page about Aliasgar. It begins and ends in the dark, where the court takes over.
- *
- * One ball carries the visitor through it. It rolls in and lights the name a letter at a time, the way
- * the sign went dark at the tip, then moves between the `data-ball` places in each section. In the last
- * section it comes straight at the visitor, until it is all there is, and the court has it again.
+ * The page about Aliasgar: one pinned screen, his story running down one side like the words of a song,
+ * and a picture for each part of it on the other. It plays by itself. Scrolling moves the same clock by
+ * hand, so it can be hurried, or run backwards. It begins and ends in the dark, where the court takes over.
  */
 export function About({
   pageRef,
@@ -32,280 +37,308 @@ export function About({
   still,
   shown,
   hidden,
+  alone,
   onBack,
+  onMenu,
 }: {
   pageRef: RefObject<HTMLElement | null>;
   /** The element that scrolls. */
   rollRef: RefObject<HTMLElement | null>;
+  /** No motion: every part shows its finished picture with its words underneath, and nothing plays. */
   still: boolean;
   shown: boolean;
   /** Behind the court, so nothing in it can be reached. */
   hidden: boolean;
+  /** Opened from the quick menu, so nothing on it leads to the court and it ends on his last line. */
+  alone: boolean;
   onBack: () => void;
+  onMenu: () => void;
 }) {
   const ball = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
-  const hello = useRef<HTMLElement>(null);
-  const route = useRef<HTMLElement>(null);
-  const end = useRef<HTMLElement>(null);
-  const now = useRef({ x: 0, y: 0, r: 1, turn: 0, size: 0, hello: 0, end: 0, raf: 0, last: 0, begun: false });
+  const words = useRef<HTMLDivElement>(null);
+  const scenes = useRef<Scene[]>([]);
+  const now = useRef({ at: 0, raf: 0, last: 0, begun: false, stale: true, size: 0, top: 0, rows: [] as number[], view: { w: 0, h: 0, narrow: false, still } as View });
+  /** The part that plays by itself. `put` is where it last left the scroll, to tell its own moves from the visitor's. */
+  const auto = useRef({ on: false, wait: 0, held: false, put: -1, playing: true });
+  const [playing, setPlaying] = useState(true);
+  const [over, setOver] = useState(false);
 
-  const put = useCallback((c: Circle, turn: number) => {
+  // The photos wait until the arena has had the first turn on the connection.
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setAwake(true), shown ? 0 : 6000);
+    return () => clearTimeout(id);
+  }, [shown]);
+
+  /** Only read when something has changed size, never while it runs. */
+  const measure = useCallback(() => {
+    const roll = rollRef.current!;
     const n = now.current;
-    Object.assign(n, c, { turn });
-    const el = ball.current;
-    if (!el || !face.current) return;
-    const size = SIZES.find((s) => s >= c.r * 2) ?? SIZES[SIZES.length - 1];
-    if (size !== n.size) {
-      n.size = size;
-      el.style.width = el.style.height = `${size}px`;
+    const [w, h] = [roll.clientWidth, roll.clientHeight];
+    n.view = { w, h, narrow: w / h < 1.05 || w < 768, still };
+    n.top = pageRef.current!.offsetTop;
+    n.rows = [...(words.current?.children ?? [])].map((l) => (l as HTMLElement).offsetTop);
+    for (const s of scenes.current) s.fresh = true;
+    n.stale = false;
+  }, [pageRef, rollRef, still]);
+
+  /** The running text: the current line is bright and in the same place every time. */
+  const tell = useCallback((t: number, h: number) => {
+    const el = words.current;
+    const { rows } = now.current;
+    if (!el || !rows.length) return;
+    let y = rows[0];
+    let line = 0;
+    for (let i = 1; i < LINES.length; i++) {
+      const u = ease(t, LINES[i].at - 0.7, LINES[i].at + 0.25);
+      if (u <= 0) break;
+      y = mix(rows[i - 1], rows[i], u);
+      line = i - 1 + u;
     }
-    el.style.transform = `translate3d(${c.x - size / 2}px, ${c.y - size / 2}px, 0) scale(${(c.r * 2) / size})`;
-    face.current.style.transform = `rotate(${turn}rad)`;
+    el.style.transform = `translate3d(0, ${(-y).toFixed(1)}px, 0)`;
+    // The giant word needs the room below its line.
+    const room = 1 - ease(t, HOOPS - 0.6, HOOPS) * (1 - ease(t, PARTS.lego[0] - 0.4, PARTS.lego[0] + 0.2));
+    [...el.children].forEach((l, i) => {
+      const d = i - line;
+      const o = d < 0 ? Math.max(0, mix(1, 0.3, clamp01(-d)) - Math.max(0, -d - 1) * 0.16) : mix(1, 0.24, clamp01(d)) * clamp01(3 - d) * (d > 0.99 ? room : 1);
+      (l as HTMLElement).style.opacity = o.toFixed(3);
+    });
+    const box = el.parentElement!;
+    box.style.opacity = (ease(t, PARTS.dubai[0] - 0.1, PARTS.dubai[0] + 0.6) * (1 - ease(t, PARTS.end[0] - 0.7, PARTS.end[0] - 0.1))).toFixed(3);
+    box.toggleAttribute("data-ink", t < PAPER);
+    box.style.setProperty("--h", `${h}px`);
   }, []);
 
-  /** Where the ball belongs for the current scroll position, once the first section has played. */
-  const rest = useCallback((): Circle => {
-    const slots = [...pageRef.current!.querySelectorAll<HTMLElement>("[data-ball]")].filter((s) => s.offsetParent !== null);
-    const at = slots.map((s) => {
-      const b = s.getBoundingClientRect();
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2, from: s.closest("section")!.getBoundingClientRect().top };
-    });
-    let i = 0;
-    while (i < at.length - 1 && at[i + 1].from <= 0) i++;
-    const a = at[i];
-    const b = at[i + 1];
-    if (!b) return a;
-    // Leaves a section as the next one comes up the screen, and arrives with it.
-    const u = smooth(clamp01(1 - b.from / rollRef.current!.clientHeight));
-    return { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), r: mix(a.r, b.r, u) };
-  }, [pageRef, rollRef]);
-
-  /** How far a pinned section has been scrolled through. */
-  const through = useCallback(
-    (el: HTMLElement) => {
-      const room = el.offsetHeight - rollRef.current!.clientHeight;
-      return still || room < 40 ? 1 : clamp01(-el.getBoundingClientRect().top / room);
-    },
-    [rollRef, still],
-  );
-
-  /** The ball rolls along under the name and every letter it passes comes on. Then up, and the colour floods in. */
-  const drawHello = useCallback(
-    (u: number, home: Circle): Circle | null => {
-      const el = hello.current!;
-      const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")];
-      const flood = smooth(span(u, 0.66, 0.94));
-      const wide = Math.hypot(el.clientWidth, rollRef.current!.clientHeight) * 1.05;
-      el.style.setProperty("--said", String(smooth(span(u, 0.82, LIT))));
-      const first = letters[0].getBoundingClientRect();
-      const last = letters[letters.length - 1].getBoundingClientRect();
-      const floor = el.querySelector("[data-floor]")!.getBoundingClientRect().bottom;
-      const r = first.width * 0.36;
-      const x = mix(-r * 1.4, last.right + r * 0.6, span(u, 0.02, 0.56));
-      letters.forEach((l) => {
-        const b = l.getBoundingClientRect();
-        l.toggleAttribute("data-on", still || x > b.left + b.width * 0.5);
-      });
-      let c: Circle = { x, y: floor - r, r };
-      const up = span(u, 0.56, 0.84);
-      if (up > 0) {
-        // Off the end of the name, one hop, and up to its place.
-        const s = smooth(up);
-        c = { x: mix(x, home.x, s), y: mix(floor - r, home.y, s) - Math.sin(Math.PI * up) * home.r * 0.5, r: mix(r, home.r, s) };
-      }
-      const box = el.firstElementChild!.getBoundingClientRect();
-      el.style.setProperty("--flood", `circle(${(flood * wide).toFixed(1)}px at ${(c.x - box.x).toFixed(1)}px ${(c.y - box.y).toFixed(1)}px)`);
-      return u < 1 ? c : null;
-    },
-    [rollRef, still],
-  );
-
-  /** The colour drains back into the ball, then the ball comes at you and its shadow closes over everything. */
-  const drawEnd = useCallback(
-    (u: number, home: Circle): Circle | null => {
-      const el = end.current!;
-      const high = rollRef.current!.clientHeight;
-      const wide = Math.hypot(el.clientWidth, high);
-      const drain = smooth(span(u, 0.22, 0.58));
-      const box = el.firstElementChild!.getBoundingClientRect();
-      el.style.setProperty("--flood", drain > 0 ? `circle(${mix(wide * 1.05, home.r * 0.9, drain).toFixed(1)}px at ${(home.x - box.x).toFixed(1)}px ${(home.y - box.y).toFixed(1)}px)` : "none");
-      el.style.setProperty("--said", String(1 - smooth(span(u, 0.46, 0.62))));
-      const near = span(u, 0.5, 0.92);
-      pageRef.current!.style.setProperty("--shut", String(smooth(span(u, 0.66, 0.96))));
-      if (near <= 0) return null;
-      const e = near * near * near;
-      return { x: mix(home.x, el.clientWidth / 2, smooth(near)), y: mix(home.y, high / 2, smooth(near)), r: home.r * ((wide * 0.56) / home.r) ** e };
-    },
-    [pageRef, rollRef],
-  );
-
-  /** Moves the ball along the drawn route while that section is pinned. */
-  const drawRoute = useCallback(() => {
-    const el = route.current!;
-    const eased = still ? 1 : smooth(clamp01((through(el) - 0.06) / 0.84));
-    el.style.setProperty("--drawn", String(eased));
-    el.querySelectorAll<HTMLElement>("[data-stop]").forEach((s, i) => s.toggleAttribute("data-on", eased >= STOPS[i] - 0.03));
-    for (const svg of el.querySelectorAll<SVGSVGElement>("svg.about-lines")) {
-      const line = svg.querySelector<SVGPathElement>("[data-line]");
-      const slot = svg.parentElement?.querySelector<HTMLElement>("[data-ball]");
-      if (!line || !slot || !svg.clientWidth) continue;
-      const p = line.getPointAtLength(line.getTotalLength() * eased);
-      const v = svg.viewBox.baseVal;
-      slot.style.left = `${(p.x / v.width) * 100}%`;
-      slot.style.top = `${(p.y / v.height) * 100}%`;
-    }
-  }, [still, through]);
-
-  /** Everything is worked out from the scroll position, so it runs the same way backwards. */
   const draw = useCallback(() => {
     const n = now.current;
+    const a = auto.current;
     if (n.raf) return;
     n.last = performance.now();
-    const step = (t: number) => {
+    const step = (time: number) => {
       n.raf = 0;
-      if (!pageRef.current || !rollRef.current) return;
-      const k = still || !n.begun ? 1 : 1 - Math.exp(-Math.min(0.1, Math.max(0, (t - n.last) / 1000)) / 0.07);
-      n.last = t;
-      n.begun = true;
-      drawRoute();
-      const toHello = through(hello.current!);
-      const toEnd = still ? 0 : through(end.current!);
-      n.hello = Math.abs(toHello - n.hello) < 0.0006 ? toHello : mix(n.hello, toHello, k);
-      n.end = Math.abs(toEnd - n.end) < 0.0006 ? toEnd : mix(n.end, toEnd, k);
-      const home = rest();
-      const opening = drawHello(n.hello, home);
-      const closing = drawEnd(n.end, home);
-      const led = opening ?? closing;
-      let busy = n.hello !== toHello || n.end !== toEnd;
-      if (led) {
-        // It rolls: a turn for every trip round its own edge.
-        put(led, still ? 0 : n.turn + (led.x - n.x) / Math.max(12, led.r));
-      } else {
-        const dx = (home.x - n.x) * k;
-        const dy = (home.y - n.y) * k;
-        const c = { x: n.x + dx, y: n.y + dy, r: mix(n.r, home.r, k) };
-        put(c, still ? 0 : n.turn + dx / Math.max(12, c.r));
-        busy ||= Math.abs(home.x - c.x) + Math.abs(home.y - c.y) + Math.abs(home.r - c.r) > 0.3;
+      const roll = rollRef.current;
+      if (!roll || !pageRef.current) return;
+      if (n.stale) measure();
+      const second = PER * n.view.h;
+      const dt = Math.min(0.1, Math.max(0, (time - n.last) / 1000));
+      n.last = time;
+
+      const end = n.top + HOLD * second;
+      const real = roll.scrollTop;
+      const runs = a.on && a.playing && !still && !document.hidden;
+      const moving = runs && !a.held && time > a.wait && real < end - 1 && real >= n.top - 1;
+      let want = real;
+      if (moving) {
+        // Keeps its own exact place: the browser rounds the scroll to whole pixels.
+        const from = Math.abs(real - a.put) < 2 ? a.put : real;
+        want = Math.min(end, from + dt * second);
+        a.put = want;
+        roll.scrollTop = want;
       }
-      if (busy) n.raf = requestAnimationFrame(step);
+      setOver(real >= end - 2);
+
+      // Follows the scroll closely, with just enough give to round off the steps of a mouse wheel.
+      const k = still || !n.begun ? 1 : 1 - Math.exp(-dt / 0.09);
+      n.begun = true;
+      n.at += (want - n.at) * k;
+      if (Math.abs(want - n.at) < 0.05) n.at = want;
+      const t = still ? 0 : Math.min(TOTAL, Math.max(0, (n.at - n.top) / second));
+      for (const s of scenes.current) {
+        if (still) {
+          if (s.fresh) s.paint(s.to - s.from, n.view, s.el);
+          s.fresh = false;
+          continue;
+        }
+        // The next part has faded in over it by then.
+        const seen = t > s.from - FADE && t < s.to + FADE;
+        s.el.style.visibility = seen ? "visible" : "hidden";
+        if (!seen && !s.fresh) continue;
+        s.fresh = false;
+        s.el.style.opacity = s.from ? ease(t, s.from - FADE, s.from + FADE).toFixed(3) : "1";
+        s.paint(t - s.from, n.view, s.el);
+        for (const b of s.beats) {
+          const u = clamp01((t - s.from - b.from) / 0.5);
+          b.el.style.opacity = u.toFixed(3);
+          b.el.style.transform = u < 1 ? `translate3d(0, ${((1 - u) ** 2 * 24).toFixed(1)}px, 0)` : "";
+        }
+      }
+      if (!still) tell(t, n.view.h);
+      if (n.at !== want || runs) n.raf = requestAnimationFrame(step);
     };
     n.raf = requestAnimationFrame(step);
-  }, [drawEnd, drawHello, drawRoute, put, pageRef, rest, rollRef, still, through]);
+  }, [measure, pageRef, rollRef, still, tell]);
 
-  // Snaps instead of catching up when it comes into view after a jump.
+  const stage = useMemo<Stage>(
+    () => ({
+      page: pageRef,
+      add: (el, [from, to], paint) => {
+        const beats = [...el.querySelectorAll<HTMLElement>("[data-beat]")].map((b) => ({ el: b, from: Number(b.dataset.from) }));
+        const scene: Scene = { el, from, to, paint, beats, fresh: true };
+        scenes.current.push(scene);
+        return () => void (scenes.current = scenes.current.filter((s) => s !== scene));
+      },
+      ball: (c: Circle | null) => {
+        const [el, inner, n] = [ball.current, face.current, now.current];
+        if (!el || !inner) return;
+        el.style.visibility = c ? "visible" : "hidden";
+        if (!c) return;
+        const size = SIZES.find((s) => s >= c.r * 2) ?? SIZES[SIZES.length - 1];
+        if (size !== n.size) {
+          n.size = size;
+          el.style.width = el.style.height = `${size}px`;
+        }
+        el.style.transform = `translate3d(${c.x - size / 2}px, ${c.y - size / 2}px, 0) scale(${(c.r * 2) / size})`;
+        // It rolls: a turn for every trip round its own edge.
+        inner.style.transform = `rotate(${(c.x / Math.max(24, Math.min(c.r, 160))).toFixed(3)}rad)`;
+      },
+    }),
+    [pageRef],
+  );
+
+  const play = useCallback(
+    (on: boolean) => {
+      auto.current.playing = on;
+      auto.current.wait = 0;
+      setPlaying(on);
+      draw();
+    },
+    [draw],
+  );
+
+  // Snaps instead of catching up when it comes into view after a jump, and plays from there.
   useLayoutEffect(() => {
-    if (shown) now.current.begun = false;
+    const a = auto.current;
+    a.on = shown;
+    if (shown) {
+      now.current.begun = false;
+      a.wait = performance.now() + 350;
+    }
     draw();
   }, [draw, shown]);
 
   useEffect(() => {
     const el = rollRef.current!;
     const n = now.current;
-    el.addEventListener("scroll", draw, { passive: true });
-    const resized = new ResizeObserver(draw);
+    const a = auto.current;
+    const refit = () => {
+      n.stale = true;
+      draw();
+    };
+    refit();
+    // The visitor always wins. Forwards, it carries on once they stop. Backwards, it waits to be asked.
+    const mine = (forwards: boolean) => {
+      if (!a.on) return;
+      a.wait = performance.now() + REST;
+      if (forwards !== a.playing) play(forwards);
+      a.wait = performance.now() + REST;
+    };
+    const scrolled = () => {
+      if (a.on && Math.abs(el.scrollTop - a.put) > 2) a.wait = Math.max(a.wait, performance.now() + REST);
+      draw();
+    };
+    const wheel = (e: WheelEvent) => Math.abs(e.deltaY) > 3 && mine(e.deltaY > 0);
+    let y = 0;
+    const down = (e: TouchEvent) => {
+      y = e.touches[0].clientY;
+      a.held = true;
+    };
+    const move = (e: TouchEvent) => {
+      const by = y - e.touches[0].clientY;
+      if (Math.abs(by) < 6) return;
+      y = e.touches[0].clientY;
+      mine(by > 0);
+    };
+    const up = () => {
+      a.held = false;
+      a.wait = Math.max(a.wait, performance.now() + 250);
+      draw();
+    };
+    const keys = (e: KeyboardEvent) => {
+      if (!a.on || still || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Moved here rather than by the browser, whose own smooth scroll can be lost while the page is playing.
+      const page = el.clientHeight * 0.85;
+      const by = { ArrowDown: 60, PageDown: page, End: 1e7, ArrowUp: -60, PageUp: -page, Home: -1e7 }[e.key];
+      if (by) {
+        e.preventDefault();
+        mine(by > 0);
+        const { top, view } = now.current;
+        const last = top + HOLD * PER * view.h;
+        // Home and End stay within the page. The rest can carry on out of it.
+        el.scrollTop = Math.abs(by) < 1e6 ? el.scrollTop + by : by > 0 ? last : top;
+      }
+      else if (e.key === " " && !(e.target as Element).closest?.("button")) {
+        // Like any player: Space stops it and starts it.
+        e.preventDefault();
+        play(!a.playing);
+      }
+    };
+    const visible = () => draw();
+    el.addEventListener("scroll", scrolled, { passive: true });
+    el.addEventListener("wheel", wheel, { passive: true });
+    el.addEventListener("touchstart", down, { passive: true });
+    el.addEventListener("touchmove", move, { passive: true });
+    el.addEventListener("touchend", up);
+    el.addEventListener("touchcancel", up);
+    addEventListener("keydown", keys);
+    document.addEventListener("visibilitychange", visible);
+    const resized = new ResizeObserver(refit);
     resized.observe(el);
-    document.fonts?.ready.then(draw);
+    resized.observe(pageRef.current!);
+    document.fonts?.ready.then(refit);
     return () => {
-      el.removeEventListener("scroll", draw);
+      el.removeEventListener("scroll", scrolled);
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", down);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", up);
+      el.removeEventListener("touchcancel", up);
+      removeEventListener("keydown", keys);
+      document.removeEventListener("visibilitychange", visible);
       resized.disconnect();
       cancelAnimationFrame(n.raf);
       n.raf = 0;
     };
-  }, [draw, rollRef]);
+  }, [draw, pageRef, play, rollRef, still]);
 
   return (
-    <article ref={pageRef} className="about" data-shown={shown || undefined} inert={hidden}>
-      <Plate name="Back to court" className="about-back" onClick={onBack} />
-
-      <section ref={hello} className="about-hello">
-        <div>
-          <span className="about-flood" />
-          <h2>
-            <span className="sr-only">{NAME}</span>
-            <span aria-hidden="true">
-              {[...NAME].map((c, i) => (
-                <span key={i} data-letter="">
-                  {c}
-                </span>
-              ))}
-              <span className="about-floor" data-floor="" />
-            </span>
-          </h2>
-          <p>I&rsquo;m a computer science master&rsquo;s student at Columbia, living in New York.</p>
-          <span className="about-slot" data-ball />
-        </div>
-      </section>
-
-      <section className="about-ask">
-        <p className="about-big">
-          I&rsquo;m looking for a software engineering internship for summer{" "}
-          <span className="about-last">
-            2027
-            <span className="about-stop" data-ball />
-          </span>
-        </p>
-        <p className="about-draft">Your own words go here: two or three lines on what you like building, and why.</p>
-      </section>
-
-      <section ref={route} className="about-route">
-        <div className="about-pin">
-          <h3>Kelowna to New York</h3>
-          <div className="about-board">
-            <div className="about-wide">
-              <svg className="about-lines" viewBox="0 0 1200 420" aria-hidden="true">
-                <path className="about-court" d="M0 60H190V330H0M190 130a65 65 0 0 1 0 130M1200 60H1010V330H1200M1010 130a65 65 0 0 0 0 130M600 -20V440" />
-                <circle className="about-court" cx="600" cy="195" r="74" />
-                <path className="about-plan" d="M60 300C140 380 250 350 330 250S480 60 620 120S760 330 900 270S1050 90 1150 130" />
-                <path className="about-run" data-line="" pathLength={1} d="M60 300C140 380 250 350 330 250S480 60 620 120S760 330 900 270S1050 90 1150 130" />
-                <path className="about-marks" d="M438 262l26 26m0-26l-26 26M712 62l26 26m0-26l-26 26M1052 236l26 26m0-26l-26 26" />
-              </svg>
-              <span className="about-puck" data-ball />
+    <StageContext value={stage}>
+      <StillContext value={still}>
+        <AwakeContext value={awake}>
+          <article ref={pageRef} className="about" data-still={still || undefined} data-alone={alone || undefined} inert={hidden} style={still ? undefined : { height: `${((alone ? HOLD : TOTAL) * PER + 1) * 100}dvh` }}>
+            <Plate name={alone ? "Quick menu" : "Back to court"} className="about-back" onClick={alone ? onMenu : onBack} />
+            <div className="stage">
+              <Hello />
+              <Dubai />
+              <Ubc />
+              <Lake />
+              <Leaving />
+              <NewYork />
+              <Chess />
+              <Sports />
+              <Lego />
+              <End />
+              {!still && (
+                <div className="telling">
+                  <div ref={words}>
+                    {LINES.map((l) => (
+                      <p key={l.at}>{l.text}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="about-tall">
-              <svg className="about-lines" viewBox="0 0 120 520" preserveAspectRatio="none" aria-hidden="true">
-                <path className="about-plan" d="M60 20C100 70 100 120 60 170S14 270 60 330S104 440 60 500" />
-                <path className="about-run" data-line="" pathLength={1} d="M60 20C100 70 100 120 60 170S14 270 60 330S104 440 60 500" />
-              </svg>
-              <span className="about-puck" data-ball />
+            {!still && !over && <Plate name={playing ? "Pause" : "Play"} className="about-play" onClick={() => play(!auto.current.playing)} />}
+            <div ref={ball} className="about-ball" aria-hidden="true">
+              <div ref={face}>
+                {/* Already sized for this one job, so it skips the image optimiser. */}
+                <Image src="/intro/ball.webp" alt="" width={1100} height={1100} unoptimized loading="eager" />
+              </div>
             </div>
-            <div className="about-place" data-stop>
-              <h4>UBC Okanagan</h4>
-              <p>Honours degree in computer science, with a minor in mathematics and statistics. Finished in April 2026.</p>
-            </div>
-            <div className="about-place" data-stop>
-              <h4>Columbia University</h4>
-              <p>Master&rsquo;s in computer science. I expect to finish in December 2027.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="about-two">
-        <Image src="/intro/guard.webp" alt="Number 02 crouched on defence at centre court, arms wide, guarding the player with the ball." fill sizes="100vw" />
-        <div>
-          <h3>Number 02 is me</h3>
-          <p className="about-draft">Your own words go here: why basketball, and why number 02.</p>
-        </div>
-        <span className="about-slot" data-ball />
-      </section>
-
-      <section ref={end} className="about-end">
-        <div>
-          <span className="about-flood" />
-          <span className="about-slot" data-ball />
-          <h3>You&rsquo;re open in the corner</h3>
-          <p>Keep going to take the shot.</p>
-        </div>
-      </section>
-
-      <div ref={ball} className="about-ball" aria-hidden="true">
-        <div ref={face}>
-          {/* Already sized for this one job, so it skips the image optimiser. */}
-          <Image src="/intro/ball.webp" alt="" width={1100} height={1100} unoptimized loading="eager" />
-        </div>
-      </div>
-      <div className="about-shut" />
-    </article>
+            <div className="about-shut" />
+          </article>
+        </AwakeContext>
+      </StillContext>
+    </StageContext>
   );
 }

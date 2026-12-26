@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { flushSync } from "react-dom";
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { About, LIT } from "../about/about";
+import { About } from "../about/about";
+import { LAND, PER } from "../about/story";
 import { Plate, TipOff, type TipClock } from "./buttons";
 import { Lockers } from "./lockers";
 import { AFTERWARDS, BEFORE, COVER, LAST, MARKS, pixelsAt, timeAt } from "./play";
@@ -70,6 +72,8 @@ export function Intro({ open }: { open?: "about" }) {
   const [idle, setIdle] = useState(true);
   const [asleep, setAsleep] = useState(false);
   const [cut, setCut] = useState(false);
+  /** Opened from the quick menu: the page stands on its own, with no court before or after it. */
+  const [alone, setAlone] = useState(false);
   /** Keyboard users keep their place when one set of buttons replaces another. */
   const [keyed, setKeyed] = useState(false);
   const still = useStill();
@@ -85,7 +89,7 @@ export function Intro({ open }: { open?: "about" }) {
   const board = useRef<TipClock>(null);
   const seconds = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const now = useRef({ at: 0, raf: 0, last: 0, rest: 0, side: open ? "page" : ("court" as Side), scene: false, play: false, flat: false, live: false });
+  const now = useRef({ at: 0, raf: 0, last: 0, rest: 0, side: open ? "page" : ("court" as Side), scene: false, play: false, flat: false, still: false, alone: false, live: false });
 
   /** Scroll positions where the page begins and ends. */
   const marks = useCallback(() => {
@@ -101,7 +105,9 @@ export function Intro({ open }: { open?: "about" }) {
       const { top, end, last } = marks();
       let shut: number;
       let where: Stop = "between";
-      if (n.flat) {
+      if (n.alone) {
+        shut = clock.close = 1;
+      } else if (n.flat) {
         shut = at < end ? ease(at, top * 0.15, top * 0.85) : 1 - ease(at, end + (last - end) * 0.15, end + (last - end) * 0.85);
         clock.close = 0;
         if (n.play) clock.game = at > (top + end) / 2 ? LAST : at > 2 || clock.game >= 0 ? 0 : -1;
@@ -170,8 +176,9 @@ export function Intro({ open }: { open?: "about" }) {
   useLayoutEffect(() => {
     const n = now.current;
     n.flat = flat;
+    n.still = still;
     n.live = phase === "live";
-  }, [flat, phase]);
+  }, [flat, phase, still]);
 
   // The address and the tab follow whichever side is showing.
   useEffect(() => {
@@ -194,11 +201,14 @@ export function Intro({ open }: { open?: "about" }) {
 
   /** Lights out, move, lights on: for every jump that is not a scroll. */
   const jump = useCallback(
-    (to: () => number) => {
+    (to: () => number, onItsOwn = false) => {
       setCut(true);
       setTimeout(() => {
         const el = roll.current;
         if (!el) return;
+        // The court is put away, or brought back, while it is dark.
+        now.current.alone = onItsOwn;
+        flushSync(() => setAlone(onItsOwn));
         // The scroll may only just have been set free.
         el.style.overflowY = "auto";
         el.scrollTop = to();
@@ -213,15 +223,16 @@ export function Intro({ open }: { open?: "about" }) {
     [show],
   );
 
+  /** Where they were when they opened the page from the menu, for the browser's back button. */
+  const came = useRef(0);
   const toPage = useCallback(
-    (push = true) => {
+    (push = true, fromMenu = false) => {
       menu.current?.close();
-      if (push && location.pathname !== ABOUT) history.pushState(null, "", ABOUT);
+      if (fromMenu && now.current.side === "court") came.current = now.current.at;
+      // Remembered with the address, so a reload keeps it.
+      if (push && location.pathname !== ABOUT) history.pushState({ alone: fromMenu }, "", ABOUT);
       skipOpener();
-      jump(() => {
-        const hello = page.current!.querySelector<HTMLElement>("section")!;
-        return marks().top + (hello.offsetHeight - roll.current!.clientHeight) * LIT;
-      });
+      jump(() => marks().top + (now.current.still ? 0 : LAND * PER * roll.current!.clientHeight), fromMenu);
     },
     [jump, marks, skipOpener],
   );
@@ -235,22 +246,39 @@ export function Intro({ open }: { open?: "about" }) {
     const pop = () => {
       const want: Side = location.pathname === ABOUT ? "page" : "court";
       if (want === now.current.side) return;
-      if (want === "page") toPage(false);
+      if (want === "page") toPage(false, !!history.state?.alone);
+      else if (now.current.alone) jump(() => came.current);
       else toCourt();
     };
     addEventListener("popstate", pop);
     return () => removeEventListener("popstate", pop);
-  }, [toCourt, toPage]);
+  }, [jump, toCourt, toPage]);
 
   // A link straight to the page starts on it, with the name already lit.
   useLayoutEffect(() => {
     if (!open) return;
     const el = roll.current!;
-    const hello = page.current!.querySelector<HTMLElement>("section")!;
-    el.scrollTop = marks().top + (hello.offsetHeight - el.clientHeight) * LIT;
+    if (history.state?.alone) {
+      now.current.alone = true;
+      // Still before the first paint.
+      queueMicrotask(() => setAlone(true));
+    }
+    el.scrollTop = marks().top + LAND * PER * el.clientHeight;
     now.current.at = el.scrollTop;
     show(el.scrollTop);
   }, [open, marks, show]);
+
+  // The court before the page can change length under someone who is already reading. Keep their place.
+  const above = useRef(-1);
+  useLayoutEffect(() => {
+    const { top } = marks();
+    const by = top - above.current;
+    if (above.current >= 0 && by && now.current.side === "page") {
+      roll.current!.scrollTop += by;
+      now.current.at = roll.current!.scrollTop;
+    }
+    above.current = top;
+  }, [alone, flat, marks]);
 
   const fail = useCallback(() => setPhase("plain"), []);
   const ready = useCallback(() => {
@@ -439,12 +467,12 @@ export function Intro({ open }: { open?: "about" }) {
           )}
 
           <div ref={dark} className="intro-dark" data-flat={flat || undefined} />
-          <Lockers ref={menu} onAbout={toPage} />
+          <Lockers ref={menu} onAbout={() => toPage(true, true)} />
         </div>
 
-        <div ref={before} style={{ height: flat ? "90dvh" : BEFORE }} />
-        <About pageRef={page} rollRef={roll} still={still} shown={side === "page"} hidden={side === "court"} onBack={toCourt} />
-        <div ref={after} style={{ height: flat ? "90dvh" : AFTERWARDS }} />
+        <div ref={before} style={{ height: alone ? 0 : flat ? "90dvh" : BEFORE }} />
+        <About pageRef={page} rollRef={roll} still={still} shown={side === "page"} hidden={side === "court"} alone={alone} onBack={toCourt} onMenu={openMenu} />
+        <div ref={after} style={{ height: alone ? 0 : flat ? "90dvh" : AFTERWARDS }} />
       </div>
       <div className="roll-cut" data-on={cut || undefined} />
     </main>

@@ -58,3 +58,6 @@ next-env.d.ts
 # tool output
 /.taste-skill/
 /strix_runs/
+
+# original photos: big, and phones save the location inside them
+/about-photos/

@@ -68,12 +68,10 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   path in `ball.tsx` and the one baked by `bring` must match. The
   court is pinned above the page and drops behind it only when both are completely black, so the swap is
   never seen. The page's ball then rolls in and lights the name. The end of the page is the reverse.
-- In `src/components/about/`, any section can hold a `data-ball` place for the ball. Everything there is
-  worked out from the scroll position too. The address changes to `/about` and back as it scrolls past.
+- The address changes to `/about` and back as the scroll passes.
 - "Skip play", the lockers, "Back to court" and the browser's back button jump with a short blackout.
 - The next sections should work the same way: a pass, black, a full page, black, then the
   play carries on, all on the same scroll.
-- The About page is temporary. Dashed boxes mark where Aliasgar's own words go.
 - Agreed: full pages, never small panels over the court. One "Back to court" button, top right.
 
 ## About the player
@@ -83,3 +81,27 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 - Agreed: no plain web buttons and no loading bars; things look like they belong in the arena.
 - Agreed: no job line under the name, no replay button.
 - Agreed for later: sounds, scoreboard, time-of-day lighting, then shootaround mode.
+
+## The About page (`src/components/about/`)
+
+- One pinned screen that tells his story and plays itself. Everything is timed in seconds of story in `story.ts`:
+  each line stays up for as long as it takes to read (`WORDS` a second), and pictures wait for their line (`cue`).
+  Never time anything by hand. He tried 1:45 for the whole page (too fast), 3:20 (too slow) and 2:40 (a bit slow),
+  so it sits at about 2:20. Each Kelowna photo must stop and hang still before the next. `PER` is how much scrolling a second takes. Scrolling moves the same clock, so every part must look right at any time in any order.
+- The visitor always wins: scrolling down hurries it and it carries on after, scrolling up pauses it, and there is
+  a Pause plate, Space, and Play. It stops at `HOLD` and leaves the shot to them.
+- The words are one running text down the left (top on phones), like a song's lyrics. They are Aliasgar's own.
+  Fix spelling and grammar only, keep his jokes, and never add facts he has not given.
+- Pictures always go in the same place, and parts always change with the same plain fade. He finds extra
+  transitions annoying. Photos are shown as normal photos, never stretched across the whole screen: most are about
+  1250px wide and go blurry.
+- `Layer` in `layer.tsx` is one part. Its paint function writes straight to the page, never to React state. Inside a
+  layer use `visibility: inherit`, not `visible`, or it shows through when the layer is hidden.
+- Opened from the quick menu the page stands alone (`alone`): no Back to court, no court before or after it, and
+  a Quick menu plate instead. From the play it has Back to court and leads into the shot.
+- With reduced motion nothing plays: each part shows its finished picture with its words below (`[data-still]`).
+- Photos: originals go in `about-photos/`, which git ignores because phones save the location inside them.
+  Site copies are in `public/about/`, cropped, converted to sRGB, with no hidden data.
+- The friends photo in `newyork` is cropped above the knees at Aliasgar's request. Keep feet out of it.
+- The chess finish is a real mate: Nf7 with the black king on h8, rook g8, pawns g7 and h7.
+- The internship line belongs on the Contact page, which is not built yet.

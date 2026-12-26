@@ -11,6 +11,8 @@ const PLATES = {
   "Close menu": "close-menu",
   "Skip play": "skip-play",
   "Back to court": "back-to-court",
+  Pause: "pause",
+  Play: "play",
 } as const;
 
 /** A walnut and brass nameplate, the same kind that hangs over each locker. Its light comes on under the pointer. */
