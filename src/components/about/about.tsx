@@ -11,7 +11,7 @@ import { Chess, Sports } from "./hours";
 import { Lake, Leaving, Ubc } from "./kelowna";
 import { Lego } from "./lego";
 import { NewYork } from "./newyork";
-import { cue, HOLD, LINES, PARTS, TOTAL } from "./story";
+import { cue, HOLD, LINES, PARTS, TOTAL, FIRST } from "./story";
 
 /** Dark words while the paper is up, and room for the giant word. */
 const PAPER = PARTS.dubai[0] + cue("gaming") - 0.2;
@@ -63,7 +63,7 @@ export function About(props: PageProps) {
   }, []);
 
   return (
-    <Player {...props} className="about" hold={HOLD} total={TOTAL} onTime={tell}>
+    <Player {...props} from={props.alone ? FIRST : 0} className="about" hold={HOLD} total={TOTAL} onTime={tell}>
       <Hello />
       <Dubai />
       <Ubc />

@@ -298,7 +298,7 @@ export function Player({
     <StageContext value={stage}>
       <StillContext value={still}>
         <AwakeContext value={awake}>
-          <article ref={pageRef} className={`story ${className}`} data-still={still || undefined} data-alone={alone || undefined} inert={hidden} style={still ? undefined : { height: `${(((alone ? hold : total) - from) * PER + 1) * 100}dvh` }}>
+          <article ref={pageRef} className={`story ${className}`} data-still={still || undefined} data-alone={alone || undefined} data-shown={shown || undefined} inert={hidden} style={still ? undefined : { height: `${(((alone ? hold : total) - from) * PER + 1) * 100}dvh` }}>
             <Plate name={alone ? "Quick menu" : "Back to court"} className="story-back" onClick={alone ? onMenu : onBack} />
             <div className="stage">{children}</div>
             <div ref={ball} className="story-ball" aria-hidden="true">

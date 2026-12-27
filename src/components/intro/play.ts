@@ -13,6 +13,9 @@ import data from "./play.json";
 export const MARKS = data.marks;
 /** Where the play stops for now: 02 hanging on the ring. */
 export const LAST = 27.1;
+
+/** The flash goes off here: he has been hanging on the ring for about two seconds. */
+export const FREEZE = MARKS.dunk + 0.5;
 /** Number 02, by the name of his movement. */
 export const HIM = "aliasgar";
 export const SHOOTER = "b2";
@@ -175,6 +178,12 @@ export function gameCamera(t: number, aspect: number, pos: THREE.Vector3, look: 
   const chase = smootherstep(t, 21.85, 22.95);
   if (chase > 0) {
     track(data.own.at, t - data.own.start, eye, data.own.fps);
+    // His body swings on in under the ring, but his eyes hang back, or his hands would be gone from view.
+    const hang = smootherstep(t, MARKS.dunk - 0.06, MARKS.dunk + 0.16) * (1 - smootherstep(t, FREEZE + 0.05, LAST - 0.15));
+    if (hang > 0) {
+      track(data.own.at, MARKS.dunk + 0.07 - data.own.start, back, data.own.fps);
+      eye.lerp(back, hang);
+    }
     // The floor ahead of him, then the ring, then down through the net after the ball.
     // Each of these takes its time, because a quick turn of the head is what makes it feel jerky.
     seen.set(6, -2, -eye.z * 0.5);
@@ -183,7 +192,9 @@ export function gameCamera(t: number, aspect: number, pos: THREE.Vector3, look: 
     // small movement of his head. Afterwards he looks down slowly, after the ball.
     const near = smootherstep(t, MARKS.take, MARKS.dunk - 0.12);
     if (near > 0) {
-      const tilt = lerp(lerp(Math.atan2(seen.y, seen.x), 0.37, near), -1.17, smootherstep(t, MARKS.dunk - 0.04, LAST - 0.1));
+      // While he hangs there he looks up at his hands on the ring. Only after the flash does he look down.
+      const up = lerp(0.37, 0.56, smootherstep(t, MARKS.dunk - 0.02, MARKS.dunk + 0.34));
+      const tilt = lerp(lerp(Math.atan2(seen.y, seen.x), up, near), -1.17, smootherstep(t, FREEZE + 0.03, LAST - 0.05));
       const far = Math.hypot(seen.x, seen.y);
       seen.set(Math.cos(tilt), Math.sin(tilt), (seen.z / far) * (1 - near)).multiplyScalar(lerp(far, 6, near));
     }
@@ -208,6 +219,7 @@ export const onLens = (t: number) => 1 - smoothstep(Math.abs(t - MARKS.lens), 0.
 export const PACE = 400;
 const hump = (t: number, a: number, b: number) => smoothstep(t, a - 0.3, a) * (1 - smoothstep(t, b, b + 0.3));
 const STEP = 1 / 60;
+const HANG = 3;
 const PIXELS = (() => {
   const p = [0];
   for (let t = 0; t < LAST; t += STEP) {
@@ -220,7 +232,9 @@ const PIXELS = (() => {
       5 * hump(t, MARKS.swat + 0.28, MARKS.leave - 0.28) +
       2.6 * smoothstep(t, MARKS.swat, MARKS.leave) * (1 - smoothstep(t, MARKS.lens, MARKS.lens + 0.25)) +
       // Time in the air on the way to the ring.
-      1.7 * smootherstep(t, MARKS.take - 0.95, MARKS.take + 0.3) * (1 - 0.7 * smootherstep(t, MARKS.dunk - 0.1, MARKS.dunk + 0.7));
+      1.7 * smootherstep(t, MARKS.take - 0.95, MARKS.take + 0.3) * (1 - 0.7 * smootherstep(t, MARKS.dunk - 0.1, MARKS.dunk + 0.7)) +
+      // Hanging there, long enough to take it in, before the camera flash.
+      HANG * smootherstep(t, MARKS.dunk, MARKS.dunk + 0.24) * (1 - smootherstep(t, MARKS.dunk + 0.45, MARKS.dunk + 1.25));
     p.push(p[p.length - 1] + STEP * PACE * (1 + slow));
   }
   return p;
@@ -242,11 +256,12 @@ export const timeAt = (px: number) => {
 
 /**
  * The moments where the court goes dark and a full page takes over, in order. `cover` is how many pixels
- * that takes: he carries the ball up to his own eyes, and later the ball lies on the lens.
+ * that takes: he carries the ball up to his own eyes, the ball lies on the lens, and a camera flash goes off.
  */
 export const HOLDS = [
   { at: MARKS.hold, cover: 1000 },
   { at: MARKS.lens, cover: 520 },
+  { at: FREEZE, cover: 150 },
 ] as const;
 /** The scroll on the court before each page, and after the last one. */
 export const STRETCHES = [...HOLDS, null].map((next, i) => {

@@ -28,6 +28,11 @@
   z-index: 3;
 }
 
+/* These lie over the whole screen, so a page that is not the one being shown must not have any. */
+.story:not([data-shown]) :is(.story-ball, .story-shut, .story-back) {
+  display: none;
+}
+
 .plate.story-back {
   position: fixed;
   top: max(1rem, env(safe-area-inset-top));

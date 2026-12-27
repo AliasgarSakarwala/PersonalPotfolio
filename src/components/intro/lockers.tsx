@@ -8,7 +8,7 @@ import type { Place } from "./intro";
 const LOCKERS = ["About me", "Research", "Experience", "Projects", "Contact", "Resume"];
 
 /** The ones that open so far. */
-const OPEN: Partial<Record<string, Place>> = { "About me": "about", Research: "research", Experience: "experience" };
+const OPEN: Partial<Record<string, Place>> = { "About me": "about", Research: "research", Experience: "experience", Projects: "projects" };
 
 /**
  * The quick menu: one locker per section. The nameplates are part of the picture, so each button

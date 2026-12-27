@@ -5,24 +5,26 @@ import Image from "next/image";
 import { flushSync } from "react-dom";
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { About } from "../about/about";
-import { LAND } from "../about/story";
+import { FIRST as HELLO, LAND } from "../about/story";
 import { PER } from "../story/player";
+import { LAND as ARRIVE, PHOTO } from "../projects/plan";
+import { Projects } from "../projects/projects";
 import { EXPERIENCE, RESEARCH } from "../work/plan";
 import { Work } from "../work/work";
 import { Plate, TipOff, type TipClock } from "./buttons";
 import { Crack } from "./crack";
 import { Lockers } from "./lockers";
-import { LAST, PACE, STRETCHES, timeAt } from "./play";
+import { FREEZE, LAST, PACE, STRETCHES, timeAt } from "./play";
 import { COUNTDOWN, REST, createClock } from "./timeline";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
 /** The opener runs by itself up to the tap. In live the scroll has everything. plain is the site without 3D. */
 type Phase = "loading" | "countdown" | "tip" | "live" | "plain";
-type Page = "about" | "work";
+type Page = "about" | "work" | "projects";
 type Side = "court" | Page;
 /** Everything with an address of its own. Research and Experience are one page, one above the other. */
-export type Place = "about" | "research" | "experience";
+export type Place = "about" | "research" | "experience" | "projects";
 /** Where in the play someone has stopped, which decides what the hint says. */
 type Stop = "start" | "shot" | "loose" | "between" | "end";
 
@@ -32,16 +34,19 @@ const WAIT = 5000;
 /** How long the buttons stay up once it is playing. They come back with the pointer, like on any video. */
 const LINGER = 2600;
 /** The full pages, in the order the play reaches them. */
-const PAGES: Page[] = ["about", "work"];
-/** `from` is the story time a page begins at when it stands alone, and `land` is where a jump arrives. */
-const PLACES: Record<Place, { path: string; title: string; page: Page; from: number; land: number }> = {
-  about: { path: "/about", title: "About Aliasgar Sakarwala", page: "about", from: 0, land: LAND },
-  research: { path: "/research", title: "Research by Aliasgar Sakarwala", page: "work", from: RESEARCH.from, land: RESEARCH.land },
-  experience: { path: "/experience", title: "Experience of Aliasgar Sakarwala", page: "work", from: EXPERIENCE.from, land: EXPERIENCE.land },
+const PAGES: Page[] = ["about", "work", "projects"];
+/** The first place on each. */
+const FIRST: Record<Page, Place> = { about: "about", work: "research", projects: "projects" };
+/** `first` is the story time a page begins at when it stands alone, and `land` is where a link to it in the play arrives. */
+const PLACES: Record<Place, { path: string; title: string; page: Page; first: number; land: number }> = {
+  about: { path: "/about", title: "About Aliasgar Sakarwala", page: "about", first: HELLO, land: LAND },
+  research: { path: "/research", title: "Research by Aliasgar Sakarwala", page: "work", first: RESEARCH.first, land: RESEARCH.land },
+  experience: { path: "/experience", title: "Experience of Aliasgar Sakarwala", page: "work", first: EXPERIENCE.first, land: EXPERIENCE.land },
+  projects: { path: "/projects", title: "Projects by Aliasgar Sakarwala", page: "projects", first: PHOTO.written, land: ARRIVE },
 };
 const placeAt = (path: string) => (Object.keys(PLACES) as Place[]).find((p) => PLACES[p].path === path) ?? null;
 /** What the court shows between pages when nothing is allowed to move. */
-const STILLS = [0, 16, LAST];
+const STILLS = [0, 16, 22.4, LAST];
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const subscribe = (cb: () => void) => {
@@ -80,8 +85,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
 
 /**
  * One long scroll: the play up to the pass, the page about Aliasgar, the shot, the block, Research and
- * Experience, then the fast break. The court stays pinned behind it all. Both sides are completely black
- * where they meet, so the court and a page can trade places without anyone seeing it.
+ * Experience, the fast break, the projects, and the end of the dunk. The court stays pinned behind it all. Both
+ * sides are completely black where they meet, or white from a camera flash, so nobody sees them trade places.
  */
 export function Intro({ open }: { open?: Place }) {
   const [clock] = useState(createClock);
@@ -108,6 +113,7 @@ export function Intro({ open }: { open?: Place }) {
   const roll = useRef<HTMLElement>(null);
   const about = useRef<HTMLElement>(null);
   const work = useRef<HTMLElement>(null);
+  const projects = useRef<HTMLElement>(null);
   const after = useRef<HTMLDivElement>(null);
   const dark = useRef<HTMLDivElement>(null);
   const crack = useRef<SVGSVGElement>(null);
@@ -119,12 +125,14 @@ export function Intro({ open }: { open?: Place }) {
   /** `put` is where the play last left the scroll, to tell its own moves from the visitor's. */
   const auto = useRef({ playing: true, wait: 0, held: false, put: -1, moving: false });
 
+  const sheet = useCallback((name: Page) => ({ about, work, projects })[name].current!, []);
+
   /** Scroll positions where each page begins and ends. A page that stands alone is the only one there. */
   const marks = useCallback(() => {
     const { alone: only, flat: plain } = now.current;
     const view = roll.current!.clientHeight;
     const pages = PAGES.filter((name) => !only || PLACES[only].page === name).map((name) => {
-      const el = (name === "about" ? about : work).current!;
+      const el = sheet(name);
       return { name, top: el.offsetTop, end: el.offsetTop + el.offsetHeight - view };
     });
     const last = pages[pages.length - 1].end + after.current!.offsetHeight;
@@ -135,18 +143,18 @@ export function Intro({ open }: { open?: Place }) {
       return { from, to, enter: plain ? (to - from) / 2 : STRETCHES[k].enter };
     };
     return { pages, last, stretch };
-  }, []);
+  }, [sheet]);
 
   /** Where a jump to a place should put the scroll. */
   const landing = useCallback(
     (to: Place) => {
-      const { page, from, land } = PLACES[to];
+      const { page, first, land } = PLACES[to];
       const { alone: only, still: calm } = now.current;
-      const el = (page === "about" ? about : work).current!;
+      const el = sheet(page);
       if (calm) return el.offsetTop + (only ? 0 : (el.querySelector<HTMLElement>(`[data-place="${to}"]`)?.offsetTop ?? 0));
-      return el.offsetTop + (land - (only ? from : 0)) * PER * roll.current!.clientHeight;
+      return el.offsetTop + (only ? Math.max(0, land - first) : land) * PER * roll.current!.clientHeight;
     },
-    [],
+    [sheet],
   );
 
   /** Shows the moment that belongs to a scroll position. */
@@ -156,11 +164,13 @@ export function Intro({ open }: { open?: Place }) {
       const { pages, last, stretch } = marks();
       let shut: number;
       let broken = false;
+      let flash = false;
       let where: Stop = "between";
       const k = pages.filter((p) => at > (p.top + p.end) / 2).length;
       if (n.alone) {
         shut = 1;
         clock.close = 0;
+        if (n.alone === "projects" && n.play) clock.game = FREEZE;
       } else {
         const { from, to } = stretch(k);
         const first = k === 0;
@@ -178,15 +188,19 @@ export function Intro({ open }: { open?: Place }) {
           clock.close = first ? leaving : k === 1 ? entering : 0;
           // The lens breaks the moment the ball is on it, stays that way for a beat, and dies.
           broken = k === 1 && leaving > 0;
-          shut = Math.max(ease(clock.close, 0.34, 0.94), k === 1 ? ease(leaving, 0.42, 0.94) : final ? ease(entering, 0.08, 0.92) : 0);
+          shut = Math.max(ease(clock.close, 0.34, 0.94), k === 1 ? ease(leaving, 0.42, 0.94) : k === 2 ? ease(entering, 0.08, 0.92) : 0);
+          // The camera flash that stops time, and the same one again when it starts.
+          flash = k === 3 || (k === 2 && leaving > 0);
+          if (flash) shut = k === 3 ? ease(entering, 0, 0.9) : ease(leaving, 0, 0.4);
           const px = s.from + Math.min(s.length - s.enter - s.leave, Math.max(0, at - from - s.enter));
           if (n.play && (clock.game >= 0 || at > 1)) clock.game = timeAt(px);
-          if (!first && at - from < s.enter + 60) where = k === 1 ? "shot" : "loose";
+          if (!first && at - from < s.enter + 60) where = k === 1 ? "shot" : k === 2 ? "loose" : "between";
         }
         if (at < 8) where = "start";
         else if (at > last - 8) where = "end";
       }
       dark.current?.style.setProperty("--shut", shut.toFixed(4));
+      dark.current?.toggleAttribute("data-flash", flash);
       if (crack.current) crack.current.style.visibility = broken ? "visible" : "hidden";
       setStop(where);
       // The court covers a page until it is completely dark, and again as soon as the scroll is back on it.
@@ -194,6 +208,7 @@ export function Intro({ open }: { open?: Place }) {
       n.real = real;
       const on = shut > 0.995 ? pages.find((p) => real >= p.top - 0.5 && real <= p.end + 0.5) : undefined;
       const next: Side = on?.name ?? "court";
+      if (next !== "projects") clock.tour = -1;
       if (next !== n.side) {
         n.side = next;
         setSide(next);
@@ -202,7 +217,7 @@ export function Intro({ open }: { open?: Place }) {
       }
       let here: Place | null = null;
       if (n.alone) here = n.alone;
-      else if (on?.name === "about") here = "about";
+      else if (on && on.name !== "work") here = on.name;
       else if (on) {
         const second = PER * roll.current!.clientHeight;
         const turn = n.still ? work.current!.querySelector<HTMLElement>('[data-place="experience"]')!.offsetTop - 200 : EXPERIENCE.from * second;
@@ -213,10 +228,14 @@ export function Intro({ open }: { open?: Place }) {
         setPlace(here);
       }
       const spare = roll.current!.clientHeight;
-      setAsleep(n.scene && n.play && !!on && real > on.top + spare * 0.6 && real < on.end - spare * 0.6);
+      // The projects are in the arena itself, so there it keeps drawing.
+      setAsleep(n.scene && n.play && !!on && on.name !== "projects" && real > on.top + spare * 0.6 && real < on.end - spare * 0.6);
     },
     [clock, marks],
   );
+
+  /** The projects page flies the view through the arena. Below zero, the court has it back. */
+  const fly = useCallback((t: number) => void (clock.tour = t), [clock]);
 
   /** Brings the buttons up. While the play is running they go away again by themselves. */
   const wake = useCallback(() => {
@@ -590,7 +609,7 @@ export function Intro({ open }: { open?: Place }) {
     setKeyed(e.detail === 0);
     const at = now.current.at;
     const next = marks().pages.find((p) => at < p.top);
-    if (next) toPage(next.name === "about" ? "about" : "research");
+    if (next) toPage(FIRST[next.name]);
     else jump(() => marks().last);
   };
 
@@ -598,7 +617,7 @@ export function Intro({ open }: { open?: Place }) {
   const opening = phase === "loading" || phase === "countdown" || phase === "plain";
 
   return (
-    <main ref={roll} className="roll" data-free={free || undefined} data-side={side === "court" ? "court" : "page"} tabIndex={-1} onScroll={scrolled}>
+    <main ref={roll} className="roll" data-free={free || undefined} data-side={side === "court" ? "court" : "page"} data-page={side} tabIndex={-1} onScroll={scrolled}>
       <div className="roll-length">
         <div className="intro" data-phase={phase} data-idle={idle || undefined} inert={side !== "court"}>
           {phase !== "plain" && (
@@ -676,8 +695,10 @@ export function Intro({ open }: { open?: Place }) {
         <div style={{ height: alone ? 0 : flat ? "90dvh" : STRETCHES[0].length }} />
         {(!alone || alone === "about") && <About pageRef={about} rollRef={roll} still={still} shown={side === "about"} hidden={side !== "about"} alone={!!alone} onBack={toCourt} onMenu={openMenu} />}
         <div style={{ height: alone ? 0 : flat ? "160dvh" : STRETCHES[1].length }} />
-        {(!alone || alone !== "about") && <Work pageRef={work} rollRef={roll} still={still} shown={side === "work"} hidden={side !== "work"} alone={!!alone} only={alone} onBack={toCourt} onMenu={openMenu} />}
-        <div ref={after} style={{ height: alone ? 0 : flat ? "90dvh" : STRETCHES[2].length }} />
+        {(!alone || PLACES[alone].page === "work") && <Work pageRef={work} rollRef={roll} still={still} shown={side === "work"} hidden={side !== "work"} alone={!!alone} only={alone === "research" || alone === "experience" ? alone : null} onBack={toCourt} onMenu={openMenu} />}
+        <div style={{ height: alone ? 0 : flat ? "160dvh" : STRETCHES[2].length }} />
+        {(!alone || alone === "projects") && <Projects live={phase === "live"} bare={flat} onFly={fly} pageRef={projects} rollRef={roll} still={still} shown={side === "projects"} hidden={side !== "projects"} alone={!!alone} onBack={toCourt} onMenu={openMenu} />}
+        <div ref={after} style={{ height: alone ? 0 : flat ? "90dvh" : STRETCHES[3].length }} />
       </div>
       <div className="roll-cut" data-on={cut || undefined} />
     </main>

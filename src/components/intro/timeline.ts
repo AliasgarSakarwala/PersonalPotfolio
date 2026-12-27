@@ -29,9 +29,11 @@ export type Clock = {
   ball: THREE.Vector3;
   /** Someone is already scrolling, so the tip should settle at once. */
   hurry: boolean;
+  /** Seconds into the flight through the projects, where time stands still, or -1 anywhere else. */
+  tour: number;
 };
 
-export const createClock = (): Clock => ({ count: 0, play: -1, since: -1, lit: -1, dip: 0, running: false, game: -1, close: 0, ball: new THREE.Vector3(), hurry: false });
+export const createClock = (): Clock => ({ count: 0, play: -1, since: -1, lit: -1, dip: 0, running: false, game: -1, close: 0, ball: new THREE.Vector3(), hurry: false, tour: -1 });
 
 const { smoothstep, lerp } = THREE.MathUtils;
 

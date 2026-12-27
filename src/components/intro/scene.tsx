@@ -11,8 +11,11 @@ import { Impact } from "./impact";
 import { Players, preloadPlayers } from "./players";
 import { eyesAt, gameCamera, hisAt, jolt, onLens } from "./play";
 import { COUNTDOWN, REST, TAP, playRate, type Clock } from "./timeline";
+import { carveStone, Frozen } from "../projects/frozen";
+import { tourCamera } from "../projects/tour";
 
 const { smoothstep, lerp } = THREE.MathUtils;
+carveStone();
 
 export type SceneProps = {
   clock: Clock;
@@ -99,6 +102,12 @@ function Camera({ clock, still }: { clock: Clock; still: boolean }) {
     const tall = aspect < 1.05;
     sway.current.lerp(pointer.current, 1 - Math.exp(-delta * 3));
 
+    if (clock.tour >= 0) {
+      camera.fov = tourCamera(clock.tour, aspect, camera.position, camera.quaternion);
+      camera.near = 0.1;
+      camera.updateProjectionMatrix();
+      return;
+    }
     if (clock.game >= 0) {
       // Leaves from wherever the opener's camera had drifted to.
       const from = left.current;
@@ -208,7 +217,7 @@ export default function Scene(props: SceneProps) {
       camera={{ position: [0, 1.05, 7.8], fov: 36, near: 0.1, far: 90 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
-        gl.toneMappingExposure = 1.05;
+        gl.toneMapping = THREE.CustomToneMapping;
         gl.domElement.addEventListener("webglcontextlost", onFail, { once: true });
       }}
     >
@@ -223,6 +232,7 @@ export default function Scene(props: SceneProps) {
         <Players clock={clock} small={small} onPlayReady={onPlayReady} />
         <Ball clock={clock} />
         <Impact clock={clock} />
+        <Frozen clock={clock} small={small} />
         <Environment resolution={64} frames={1} environmentIntensity={0.25}>
           <Lightformer intensity={3} position={[0, 4, -8]} scale={[12, 1.6, 1]} color="#ffeccf" />
           <Lightformer intensity={0.8} position={[0, 8, 2]} rotation-x={Math.PI / 2} scale={[10, 6, 1]} color="#9fb6ff" />

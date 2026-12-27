@@ -86,6 +86,17 @@ body {
   pointer-events: none;
 }
 
+/* A camera flash: white, all at once. */
+.intro-dark[data-flash] {
+  background: #fff;
+  opacity: var(--shut, 0);
+}
+
+/* The projects are seen through their page, so nothing may be left covering the arena. */
+.roll[data-page="projects"] :is(.intro-dark, .intro-name, .intro-live, .intro-start) {
+  visibility: hidden;
+}
+
 /* The lens, once the ball has landed on it. */
 .intro-crack {
   position: absolute;

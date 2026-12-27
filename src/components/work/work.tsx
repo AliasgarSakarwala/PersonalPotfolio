@@ -15,7 +15,7 @@ const GAP = 0.05;
 
 /** Research, then Experience: a paper that is still in review, and under it a résumé with two sides. */
 export function Work({ only, ...props }: PageProps & { only: Half | null }) {
-  const from = only === "experience" ? EXPERIENCE.from : RESEARCH.from;
+  const from = only === "experience" ? EXPERIENCE.first : only === "research" ? RESEARCH.first : 0;
   const hold = only === "research" ? RESEARCH.hold : only === "experience" ? EXPERIENCE.hold : HOLD;
   return (
     // Starts afresh when it is opened as something else, so nothing it has measured is stale.

@@ -1,0 +1,276 @@
+/* Projects. Everything is one sunset, from plum to peach, with butter yellow on top. The same colours as in `look.ts`. */
+
+.projects {
+  --deep: #260a2e;
+  --pale: #fff4e4;
+  --peach: #ffc79f;
+  --butter: #ffd76a;
+  --side: clamp(1.25rem, 4.4vw, 5.5rem);
+  color: var(--pale);
+  background: var(--deep);
+}
+
+.projects .stage {
+  background: linear-gradient(105deg, #260a2e 35%, #a5304f);
+}
+
+/* The arena shows through. */
+.projects.glass,
+.projects.glass .stage {
+  background: none;
+}
+
+/* Starts and ends in a camera flash, not in the dark. */
+.projects .story-shut {
+  background: #fff;
+  opacity: var(--shut, 0);
+}
+
+.tour,
+.tour > .photo,
+.stop {
+  position: absolute;
+  inset: 0;
+}
+
+/* The white frame of an instant photo, with more of it at the bottom to write on. */
+.photo {
+  --edge: min(4.2vw, 5.4dvh);
+  border: var(--edge) solid #fbfaf5;
+  border-bottom-width: min(21dvh, 24vw);
+  transform-origin: 50% 44%;
+  pointer-events: none;
+}
+
+.photo p {
+  position: absolute;
+  top: calc(100% + 0.06em);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-pen), cursive;
+  font-size: min(15.5dvh, 11.6vw);
+  line-height: 1;
+  white-space: nowrap;
+  color: #2b1230;
+}
+
+.photo small {
+  margin-left: 0.25em;
+  font-size: 0.44em;
+}
+
+/* With no arena to photograph, it is only a title. */
+.projects:not(.glass) .photo {
+  border-color: transparent;
+}
+
+.projects:not(.glass) .photo p {
+  top: 44%;
+  color: var(--pale);
+}
+
+.stop {
+  display: grid;
+  align-items: center;
+  padding: 11dvh var(--side) 7dvh;
+  visibility: hidden;
+}
+
+/* The stands are dim enough here for the words to need no box. */
+.stop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(33 8 40 / 0.94) 0, rgb(33 8 40 / 0.86) 26%, transparent 44%);
+}
+
+.stop > div {
+  width: min(37vw, 46rem);
+}
+
+.stop h3 {
+  font-size: clamp(2.25rem, min(5vw, 9.6dvh), 6.25rem);
+  font-weight: 800;
+  font-stretch: 74%;
+  line-height: 0.96;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.stop p {
+  margin-top: 0.85em;
+  font-size: clamp(1.0625rem, min(1.62vw, 3dvh), 2rem);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.stop .count {
+  margin: 0 0 0.5em;
+  font-weight: 700;
+  color: var(--butter);
+}
+
+.stop .line {
+  margin-top: 0.8em;
+  font-size: clamp(1.25rem, min(1.95vw, 3.6dvh), 2.5rem);
+  font-weight: 650;
+  line-height: 1.24;
+  color: var(--peach);
+}
+
+.stop .built {
+  font-size: clamp(0.9375rem, min(1.12vw, 2.1dvh), 1.375rem);
+  color: var(--peach);
+}
+
+.stop a {
+  display: inline-block;
+  padding-block: 0.35em;
+  font-weight: 700;
+  text-decoration: underline 0.16em var(--butter);
+  text-underline-offset: 0.28em;
+  transition: color 160ms var(--ease-out);
+}
+
+.stop a:focus-visible {
+  outline: 3px solid var(--pale);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .stop a:hover {
+    color: var(--butter);
+  }
+}
+
+/* Without the arena, the drawings are on the page. */
+.stop > canvas {
+  position: absolute;
+  top: 50%;
+  right: var(--side);
+  width: min(50vw, 110dvh);
+  height: auto;
+  translate: 0 -50%;
+}
+
+.bench {
+  align-items: end;
+  padding-bottom: 12dvh;
+}
+
+.bench::before {
+  background: linear-gradient(0deg, rgb(33 8 40 / 0.9), transparent 62%);
+}
+
+.stop.bench > div {
+  width: auto;
+}
+
+@media (max-aspect-ratio: 105/100) {
+  .stop {
+    align-items: start;
+    padding: 53dvh var(--side) 0;
+  }
+
+  .stop::before {
+    background: linear-gradient(0deg, rgb(33 8 40 / 0.95) 0, rgb(33 8 40 / 0.9) 46%, transparent 60%);
+  }
+
+  .stop > div {
+    width: 100%;
+  }
+
+  .stop h3 {
+    font-size: clamp(1.75rem, min(8.6vw, 4.9dvh), 4.5rem);
+  }
+
+  .stop p {
+    margin-top: 0.6em;
+    font-size: clamp(1rem, min(4.2vw, 2.15dvh), 1.75rem);
+    line-height: 1.36;
+  }
+
+  .stop .count {
+    margin-bottom: 0.3em;
+  }
+
+  .stop .line {
+    margin-top: 0.5em;
+    font-size: clamp(1.125rem, min(4.9vw, 2.5dvh), 2.125rem);
+  }
+
+  .stop .built {
+    font-size: clamp(0.875rem, min(3.5vw, 1.8dvh), 1.375rem);
+  }
+
+  .stop > canvas {
+    top: 11dvh;
+    right: var(--side);
+    width: min(calc(100% - 2 * var(--side)), 62dvh);
+    translate: 0 0;
+  }
+
+  .stop.bench {
+    align-items: end;
+    padding: 0 var(--side) 14dvh;
+  }
+}
+
+/* Phones held sideways */
+@media (max-height: 30rem) and (min-aspect-ratio: 105/100) {
+  .stop {
+    padding-block: 1rem;
+  }
+
+  .stop > div {
+    width: 44vw;
+  }
+
+  .stop h3 {
+    font-size: 1.75rem;
+  }
+
+  .stop p {
+    margin-top: 0.45em;
+    font-size: 0.875rem;
+    line-height: 1.32;
+  }
+
+  .stop .line {
+    font-size: 1rem;
+  }
+
+  .stop .built {
+    font-size: 0.8125rem;
+  }
+}
+
+/* No motion: one after another, finished. */
+.projects[data-still] :is(.tour, .stop) {
+  position: relative;
+  inset: auto;
+}
+
+.projects[data-still] .stop {
+  min-height: 100dvh;
+  visibility: inherit;
+}
+
+.projects[data-still] .stop::before,
+.projects[data-still] .photo {
+  display: none;
+}
+
+@media (max-aspect-ratio: 105/100) {
+  .projects[data-still] .stop:not(.bench) {
+    padding: 16dvh var(--side) 8dvh;
+  }
+
+  .projects[data-still] .stop > canvas {
+    position: static;
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+}

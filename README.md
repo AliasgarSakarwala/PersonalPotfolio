@@ -6,10 +6,11 @@ the shot clock runs down, the referee tosses the ball, and the lights come on at
 The whole site plays by itself, and scrolling takes over, forwards and backwards: number 02 drives and passes to you in the corner, the
 ball closes to black and lights up the page about me, which plays by itself. Keep scrolling after it and
 you take the three in first person. On the next play number 02 blocks a shot, the ball breaks the
-camera, and it opens Research and then Experience. After those he runs the floor and dunks it, through his eyes.
+camera, and it opens Research and then Experience. After those he runs the floor and dunks it, through his eyes,
+and a camera flash freezes the arena for a flight through five projects.
 
 The opener, the quick menu and the about page are built. Research is a living research
-paper, and Experience is a living résumé under it. Projects, contact and the resume download are in progress.
+paper, and Experience is a living résumé under it. Projects are inside the frozen arena. Contact and the resume download are in progress.
 
 ## Run it
 
@@ -39,6 +40,7 @@ Next.js, React, TypeScript, Tailwind CSS, Three.js with React Three Fiber, and G
 - `src/components/intro/`: the opener, the play, quick menu and buttons
 - `src/components/about/`: the page about me
 - `src/components/work/`: Research and Experience. All their words are in `plan.ts`
+- `src/components/projects/`: the frozen arena and the five projects. Their words are in `plan.ts`
 - `src/components/story/`: what makes the full pages play by themselves
 - `public/intro/`: 3D models, movements and pictures
 - `public/about/`: photos for the about page, with location data removed

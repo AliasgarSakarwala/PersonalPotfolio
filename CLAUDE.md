@@ -58,8 +58,8 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   The buttons and the hint must not flash up when it reaches the end: it only counts as stopped once the picture has caught up.
 - The play is one long baked take with everyone in it: a Hammer set (02 drives baseline, kicks to the near
   corner), the catch, the corner three in first person, the inbound, 34 pulling up, the block, and
-  02 scooping the loose ball, running the floor and dunking it through his own eyes. It stops at `LAST`,
-  hanging on the ring, where Projects will take over.
+  02 scooping the loose ball, running the floor and dunking it through his own eyes. Projects opens on the ring, at
+  `FREEZE`. It stops at `LAST`, where Contact will take over.
 - `play.glb` has the movement, `play.json` the ball, the shooter's eyes, finger shapes and marks. They
   are made together, so replace both or neither. The camera is written by hand in `play.ts`.
 - Movement is recorded basketball (CMU subjects 6, 9, 16, 102) matched to each route, with planted feet
@@ -147,3 +147,29 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 - Opened from their own lockers, each part stands alone, like About.
 - `story/player.tsx` is the engine every self-playing page runs on (About too): one clock in seconds of story, the
   wheel, touch and keys, the ball, and the dark at both ends.
+
+## Projects (`src/components/projects/`)
+
+- Agreed with him: at the top of the dunk a camera flash stops time. The first view is the instant photo it took, then
+  its frame opens and the view flies through the frozen arena, one project after another ("The starting five"), then
+  the bench ("The rest are on the bench", to his GitHub), and a second flash starts time again.
+- Its colours are its own, because he asked for ones not seen before on the site. It was jade first and he did not like green.
+  Now it is a sunset: plum shadows, coral bodies, peach light, butter yellow on top. They are in `look.ts` and `projects.css`.
+  `carveStone` in `frozen.tsx` turns light into them, switched by adding 10 to the exposure. Anything with
+  `toneMapped={false}` keeps its real colours (the pictures and the confetti).
+- He hangs on the ring for about two seconds in slow motion before the flash (`HANG` in `play.ts`), his request.
+  The camera stays back (`hang`) while his body swings under the ring, so both hands stay in view. He looks down only after the flash.
+- From the quick menu every page begins on its first finished screen (`FIRST`, `first`, `PHOTO.written`): scrolling back must
+  never show a white or black one.
+- It is a page like the others (`Player`), but see-through: the arena behind it is the court's own, flown by `clock.tour`.
+  So it swaps with the court behind white, not black.
+- All pages are in the document at once. Whatever is `position: fixed` in one (blackout, flash, ball, plate) covers every other, so
+  it only exists while its page has `data-shown`. After any change here, look at every page, opened directly, from the menu
+  and by scrolling. Checking the address is not enough: a white screen once passed that.
+- `plan.ts` has the words and works out the timing. `tour.ts` has the places and the flight. `screens.ts` draws the five
+  pictures. All three are in the same order. No boxes round the words. On tall screens the picture is on top.
+- The five projects were picked from his notes and are waiting for his yes. Only say what is true of them, leave the
+  professor's name out, and no link to anything private. The robo-advisor's client data is confidential.
+- Still to come with Contact: the kid whose instant camera made the flash, who asks for the photo to be signed. The people
+  on the bench are simple shapes for now.
+- Without 3D or motion, the five pictures are on the page itself.

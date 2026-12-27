@@ -126,8 +126,8 @@ export const ROLES = jobs.laid;
 export const ONWARD = "Anyway, there’s still a loose ball to get to.";
 const END = jobs.end + 1;
 
-/** `from` and `hold` are where each half begins and stops when it stands on its own. */
-export const RESEARCH = { from: 0, land: 1.4, hold: NEXT };
-export const EXPERIENCE = { from: ARRIVE, land: ARRIVE + 0.4, hold: END };
+/** `first` and `hold` are where each half begins and stops when it stands on its own: lit from its first screen. */
+export const RESEARCH = { from: 0, first: 1.6, land: 1.4, hold: NEXT };
+export const EXPERIENCE = { from: ARRIVE, first: ARRIVE + 1.3, land: ARRIVE + 0.4, hold: END };
 export const HOLD = END + 1.6;
 export const TOTAL = HOLD + 4.4;

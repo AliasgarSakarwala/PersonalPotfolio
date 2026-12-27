@@ -12,6 +12,8 @@ const WORDS = 4.8;
 const BREATH = 0.7;
 /** Jumps to the page arrive here, with the name lit and the first words up. */
 export const LAND = 6.2;
+/** The first screen when it is opened from the quick menu: his name is up, and nothing dark is left to scroll back to. */
+export const FIRST = 5.4;
 /** The name, and who he is, take this long. */
 const OPENING = 13.2;
 

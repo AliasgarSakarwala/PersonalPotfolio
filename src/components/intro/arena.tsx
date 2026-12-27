@@ -133,12 +133,12 @@ function Crowd({ clock, small }: { clock: Clock; small: boolean }) {
 
   useFrame(({ clock: c }) => {
     // In the dark the crowd is only a texture. The house lights bring them up.
-    cloth.color.setScalar(0.09 + 0.2 * Math.min(1, bank(clock.lit, 1)));
+    cloth.color.setScalar(clock.tour >= 0 ? 0.62 : 0.09 + 0.2 * Math.min(1, bank(clock.lit, 1)));
     // On their feet for the three.
     const cheer = clock.game - ([MARKS.dunk, MARKS.leave, MARKS.swish].find((m) => clock.game >= m) ?? MARKS.swish);
     const up = cheer > 0 && cheer < 3.2 ? Math.exp(-cheer * 0.9) * Math.min(1, cheer * 6) : 0;
     groups.current?.children.forEach((g, i) => (g.position.y = up * 0.16 * Math.abs(Math.sin(cheer * (7.5 + i) + i))));
-    if (phones.current) phones.current.opacity = 0.5 + 0.12 * Math.sin(c.elapsedTime * 0.8) - 0.25 * Math.min(1, Math.max(0, clock.lit));
+    if (phones.current) phones.current.opacity = clock.tour >= 0 ? 0 : 0.5 + 0.12 * Math.sin(c.elapsedTime * 0.8) - 0.25 * Math.min(1, Math.max(0, clock.lit));
   });
 
   return (
@@ -317,7 +317,7 @@ function Beams({ clock }: { clock: Clock }) {
   const ref = useRef<THREE.ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ power: { value: 0 }, tint: { value: new THREE.Color("#ffe6c4") } }), []);
   useFrame(() => {
-    if (ref.current) ref.current.uniforms.power.value = smoothstep(clock.count, 0, 3.2) * 0.13 * (1 - 0.6 * Math.min(1, Math.max(0, clock.lit * 3)));
+    if (ref.current) ref.current.uniforms.power.value = clock.tour >= 0 ? 0 : smoothstep(clock.count, 0, 3.2) * 0.13 * (1 - 0.6 * Math.min(1, Math.max(0, clock.lit * 3)));
   });
   const place = [
     { p: [-2.4, 4.6, -4.2], r: [0.5, 0, -0.3] },
