@@ -1,4 +1,4 @@
-import { chance, clamp01, ease, mix, out, smooth, span } from "../story/stage";
+import { chance, clamp01, mix, out, smooth, span } from "../story/stage";
 
 /** Every drawing is made at this size and shown on a surface somewhere in the arena. */
 export const SIZE = { w: 1024, h: 640 };
@@ -40,55 +40,10 @@ const rise = (ctx: Ctx, u: number, draw: () => void) => {
   ctx.restore();
 };
 
-/** A question, the events it finds, and nothing in the calendar until someone says so. */
-const agent: Draw = (ctx, s) => {
+/** Under a film, until its first picture is here. */
+const blank: Draw = (ctx) => {
   ctx.fillStyle = BLUSH;
   ctx.fillRect(0, 0, SIZE.w, SIZE.h);
-  const ask = "Something outdoors in Brooklyn this Saturday?";
-  const typed = ask.slice(0, Math.floor(span(s, 0.2, 2) * ask.length));
-  box(ctx, 264, 40, 720, 84, 42, DEEP);
-  type(ctx, 31);
-  say(ctx, typed, 300, 83, "#fff");
-  const events = [
-    { name: "Park clean-up", when: "Sat 10:00", note: "Sunny, 18 min by train" },
-    { name: "Community garden day", when: "Sat 13:00", note: "Sunny, 24 min by train" },
-    { name: "Waterfront walk", when: "Sat 16:00", note: "Cloudy, 31 min by train" },
-  ];
-  const chosen = ease(s, 5.2, 5.6);
-  events.forEach((e, i) =>
-    rise(ctx, span(s, 2.4 + i * 0.35, 3.1 + i * 0.35), () => {
-      const y = 160 + i * 124;
-      box(ctx, 40, y, 600, 108, 18, i === 1 && chosen ? "#fff" : PALE);
-      if (i === 1 && chosen) {
-        ctx.strokeStyle = CORAL;
-        ctx.lineWidth = 6 * chosen;
-        ctx.stroke();
-      }
-      type(ctx, 32, 700);
-      say(ctx, e.name, 68, y + 38, DEEP);
-      type(ctx, 24, 500);
-      say(ctx, e.note, 68, y + 76, "#7a4a63");
-      type(ctx, 26, 700);
-      say(ctx, e.when, 612, y + 38, CORAL, "right");
-    }),
-  );
-  rise(ctx, span(s, 5.6, 6.3), () => {
-    box(ctx, 684, 160, 300, 356, 18, DEEP);
-    type(ctx, 27, 700);
-    say(ctx, "Add this one?", 834, 200, "#fff", "center");
-    for (let i = 0; i < 28; i++) {
-      const [x, y] = [716 + (i % 7) * 35, 238 + Math.floor(i / 7) * 38];
-      box(ctx, x, y, 27, 27, 6, i === 19 ? CORAL : "#54285c");
-    }
-    const pressed = span(s, 8.4, 8.6);
-    box(ctx, 714, 424, 240, 64, 32, pressed ? CORAL : PEACH);
-    type(ctx, 28, 700);
-    say(ctx, pressed ? "Added" : "Confirm", 834, 457, pressed ? "#fff" : DEEP, "center");
-  });
-  rise(ctx, span(s, 4, 4.7), () => {
-    type(ctx, 26, 500);
-    say(ctx, "Here are three. Want one of them?", 48, 570, DEEP);
-  });
 };
 
 /** Dark until the highlighter has been over it. */
@@ -313,7 +268,7 @@ const inside: Draw = (ctx, s) => {
   ctx.restore();
 };
 
-export const SCREENS: readonly Draw[] = [agent, talk, polls, lab, inside];
+export const SCREENS: readonly Draw[] = [blank, talk, polls, lab, inside];
 
 export function drawScreen(canvas: HTMLCanvasElement, i: number, s: number, d: number) {
   const ctx = canvas.getContext("2d");

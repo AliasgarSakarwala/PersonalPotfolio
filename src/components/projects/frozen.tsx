@@ -6,9 +6,10 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Clock } from "../intro/timeline";
 import { ease } from "../story/stage";
-import { EARLY, FLY, STOPS } from "./plan";
+import { EARLY, FILM, FLY, STOPS } from "./plan";
+import { canvasFor, onCanvas } from "./film";
 import { LOOK } from "./look";
-import { drawScreen, SIZE } from "./screens";
+import { drawScreen } from "./screens";
 import { BENCH_AT, SHAPE, SURFACES, wideOn } from "./tour";
 
 /** How bright the arena is drawn. Adding `STONE` to it turns everything into the frozen look, without building any material again. */
@@ -216,23 +217,36 @@ function Picture({ i, clock }: { i: number; clock: Clock }) {
   const drawn = useRef(-1);
   const paint = useRef<THREE.MeshBasicMaterial>(null);
   const { canvas, texture } = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = SIZE.w;
-    canvas.height = SIZE.h;
+    const canvas = canvasFor(STOPS[i].film);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
     texture.anisotropy = 8;
     return { canvas, texture };
-  }, []);
+  }, [i]);
+  const film = useRef<ReturnType<typeof onCanvas>>(null);
   useEffect(() => {
     drawScreen(canvas, i, 0, STOPS[i].leave - STOPS[i].at);
+    const { film: real, leave } = STOPS[i];
+    if (!real) return;
+    const reel = (film.current = onCanvas(canvas, real.name, () => {
+      texture.needsUpdate = true;
+    }));
+    // Nothing is drawn any more once another page has opened, so it has to stop itself.
+    reel.tell(() => (clock.tour < 0 || clock.tour > leave + 2) && reel.play(false));
+    return () => {
+      film.current = null;
+      reel.drop();
+    };
+  }, [canvas, clock, i, texture]);
+  useEffect(() => {
     // Sent to the graphics card now, so arriving at it never causes a hitch.
     gl.initTexture(texture);
     return () => texture.dispose();
   }, [canvas, gl, i, texture]);
   const all = useRef<THREE.Group>(null);
+  const there = useRef(false);
   useFrame(() => {
     const { at: from, leave } = STOPS[i];
     // The one on the floor is not there yet when the floor is seen from the big screen.
@@ -240,6 +254,16 @@ function Picture({ i, clock }: { i: number; clock: Clock }) {
     // Each lights up as the view comes to it.
     const lit = ease(clock.tour, from - FLY * 0.8, from - 0.7) * (1 - 0.8 * ease(clock.tour, leave + 0.6, leave + 2.4));
     paint.current!.color.lerpColors(DIM, LIT, lit);
+    const reel = film.current;
+    if (reel) {
+      if (clock.tour >= 0) reel.load();
+      const near = clock.tour > from + FILM.wait && clock.tour < leave + 1.6;
+      const held = near && !!document.querySelector(".projects[data-paused]");
+      reel.play(near && !held, near && !there.current);
+      there.current = near;
+      if (near) reel.paint();
+      return;
+    }
     if (clock.tour < from - FLY || clock.tour > leave + FLY) return;
     const s = Math.max(0, clock.tour - from + EARLY);
     if (s === drawn.current) return;

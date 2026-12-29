@@ -166,6 +166,19 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
 - All pages are in the document at once. Whatever is `position: fixed` in one (blackout, flash, ball, plate) covers every other, so
   it only exists while its page has `data-shown`. After any change here, look at every page, opened directly, from the menu
   and by scrolling. Checking the address is not enough: a white screen once passed that.
+- Every project should end up with a short film of the real thing instead of a drawing. NYC EngAgent is first, cut from his own
+  five-minute recording: about 54 seconds, no sound, 60 frames a second. Files go in `public/projects` as `.mp4`, `.webm` and
+  a first picture as `.webp`, 1280x800. He turned down three cuts (too fast, too short, "jumping all over the place"), so a film is one
+  continuous shot: hard cuts are out, waiting is sped up instead of cut, joins sit where both sides look the same, cards slide,
+  pages melt, a mouse-wheel scroll is rebuilt as a glide, and the camera only makes a few slow moves. Keep clicks and typing
+  under twice real speed, and anything to read at real speed.
+- `film.ts` plays them on their own time, not on the scroll. A film starts once the view has arrived, and autoplay never moves
+  on before it has ended (`until`), then stays on its last picture for `FILM.stay` (six seconds, three felt rushed to him), so end on something worth resting on. It does not loop, or it would look cut
+  off. They stop with Space and when the view leaves.
+- The words for a project only say what it is, casually and with a bit of fun, with nothing technical. What it took goes in
+  `skills`: bars like the ratings on a player card, his idea, with the strong skills employers ask for. Only list what he
+  really worked on in that project (for EngAgent: the evaluation runs, the red-team cases and the fix that came out of
+  them, and switching keys and models when one fails). The levels started as a guess, so they are his to change.
 - `plan.ts` has the words and works out the timing. `tour.ts` has the places and the flight. `screens.ts` draws the five
   pictures. All three are in the same order. No boxes round the words. On tall screens the picture is on top.
 - The five projects were picked from his notes and are waiting for his yes. Only say what is true of them, leave the

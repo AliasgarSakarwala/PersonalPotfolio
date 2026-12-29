@@ -1,12 +1,25 @@
 /**
  * Projects: what it says, and when, in seconds of story. Every time is worked out from how long the words take to
  * read, so projects can be added, swapped or reworded freely. There is one place in the arena for each (`tour.ts`)
- * and one drawing (`screens.ts`), in the same order.
+ * and one drawing (`screens.ts`), in the same order, until there is a film of the real thing to show instead.
+ * The words only say what it is, as if to a friend. Anything technical belongs in `skills`.
  *
  * Only say what is true of a project. Leave `link` out when the code is private.
  */
 
-export type Project = { name: string; line: string; said: readonly string[]; built: string; link?: { say: string; to: string } };
+export type Project = {
+  name: string;
+  line: string;
+  said: readonly string[];
+  /** Small, last. */
+  built?: string;
+  /** What it took, strongest first, out of `FULL`. */
+  skills?: readonly { name: string; level: number }[];
+  /** Its files are in `public/projects`, and it is this many seconds long. */
+  film?: { name: string; long: number; shows: string };
+  link?: { say: string; to: string };
+};
+export const FULL = 10;
 
 export const TITLE = "The starting five";
 /** Small, after it, so nobody has to guess what is coming. */
@@ -14,12 +27,15 @@ export const MEANING = "(projects)";
 export const PROJECTS: readonly Project[] = [
   {
     name: "NYC EngAgent",
-    line: "Find something good to do in New York, just by chatting.",
-    said: [
-      "Tell it what you’re into and when you’re free, and it looks through community events across all five boroughs.",
-      "It knows the weather and how long the trip takes, and nothing goes in your calendar until you say so.",
+    line: "Free this weekend? New York could use you.",
+    said: ["Tell it what you care about and when you’re free, and it digs up real things to do around the city, like handing out meals or cleaning up a park. Pick one and it lands in your calendar, so now you actually have to go."],
+    skills: [
+      { name: "Python", level: 9 },
+      { name: "AI evaluation", level: 9 },
+      { name: "AI security", level: 8 },
+      { name: "Backend", level: 8 },
     ],
-    built: "Team project at Columbia. Python, Gemini, ONNX, SQLite",
+    film: { name: "engagent", long: 53.6, shows: "Someone picks what they care about, where and when, and their subway station. They ask for things to do this week, add one to their calendar, see what else is on that day, and open the event’s own page." },
     link: { say: "See the code", to: "https://github.com/AliasgarSakarwala/community-engagent" },
   },
   {
@@ -61,6 +77,8 @@ export const PHOTO = { title: 1.2, written: 2.7, open: 5, gone: 7 };
 export const FLY = 4;
 /** How long before the view arrives a drawing starts. */
 export const EARLY = 1.5;
+/** A film starts this long after the view arrives, and stays on its last picture this long before the view moves on. */
+export const FILM = { wait: 0.5, stay: 6 };
 
 let clock = PHOTO.open;
 /** `leave` is when the view starts moving on. The next `at` is when it has arrived. */
@@ -77,9 +95,12 @@ export const STOPS = PROJECTS.map((p) => {
     return cue;
   });
   const built = t - 0.4;
-  const leave = t + 1.3;
+  const skills = built + 0.5;
+  if (p.skills) t = skills + 2.4;
+  // Never before its film is over. If the film runs late, `Player` waits for it.
+  const leave = Math.max(t + 1.3, p.film ? at + FILM.wait + p.film.long + FILM.stay : 0);
   clock = leave;
-  return { ...p, at, leave, name$: name, line$: line, cues, built$: built };
+  return { ...p, at, leave, name$: name, line$: line, cues, built$: built, skills$: skills };
 });
 export const SIT = { at: clock + FLY, leave: clock + FLY + 4.6 };
 export const HOLD = SIT.at + 2.6;

@@ -53,6 +53,7 @@ export function Player({
   from = 0,
   hold,
   total,
+  until,
   onTime,
   children,
 }: PageProps & {
@@ -61,6 +62,8 @@ export function Player({
   from?: number;
   hold: number;
   total: number;
+  /** The moment it may not play past by itself for now, such as while a film on it is still running. */
+  until?: (t: number) => number;
   /** Anything that is not a part of its own. Runs after them. */
   onTime?: (t: number, view: View) => void;
   children: ReactNode;
@@ -90,9 +93,9 @@ export function Player({
     n.stale = false;
   }, [pageRef, rollRef, still]);
 
-  const timed = useRef(onTime);
+  const timed = useRef({ onTime, until });
   useEffect(() => {
-    timed.current = onTime;
+    timed.current = { onTime, until };
   });
 
   const draw = useCallback(() => {
@@ -119,7 +122,8 @@ export function Player({
       if (moving) {
         // Keeps its own exact place: the browser rounds the scroll to whole pixels.
         const at = Math.abs(real - a.put) < 2 ? a.put : real;
-        want = Math.min(end, at + dt * second);
+        const limit = timed.current.until?.(from + (at - n.top) / second) ?? Infinity;
+        want = Math.min(end, at + dt * second, Math.max(at, n.top + (limit - from) * second));
         if (!alone && at < stop && want >= stop) {
           want = stop;
           a.wait = time + LINGER;
@@ -153,7 +157,7 @@ export function Player({
           b.el.style.transform = u < 1 ? `translate3d(0, ${((1 - u) ** 2 * 24).toFixed(1)}px, 0)` : "";
         }
       }
-      if (!still) timed.current?.(t, n.view);
+      if (!still) timed.current.onTime?.(t, n.view);
       if (n.at !== want || runs) n.raf = requestAnimationFrame(step);
     };
     n.raf = requestAnimationFrame(step);
@@ -189,10 +193,12 @@ export function Player({
   const play = useCallback(
     (on: boolean, wait = 0) => {
       auto.current.playing = on;
+      // Anything else that moves on the page can stop with it.
+      pageRef.current?.toggleAttribute("data-paused", !on);
       auto.current.wait = wait;
       draw();
     },
-    [draw],
+    [draw, pageRef],
   );
 
   // Snaps instead of catching up when it comes into view after a jump, and plays from there.
@@ -206,9 +212,10 @@ export function Player({
       a.put = rollRef.current?.scrollTop ?? -1;
       // However it was left, it plays when someone comes back to it.
       a.playing = true;
+      pageRef.current?.removeAttribute("data-paused");
     }
     draw();
-  }, [draw, rollRef, shown]);
+  }, [draw, pageRef, rollRef, shown]);
 
   useEffect(() => {
     const el = rollRef.current!;
