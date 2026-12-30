@@ -1,10 +1,9 @@
-import { chance, clamp01, mix, out, smooth, span } from "../story/stage";
+import { chance, clamp01, mix, out, span } from "../story/stage";
 
 /** Every drawing is made at this size and shown on a surface somewhere in the arena. */
 export const SIZE = { w: 1024, h: 640 };
 
 const DEEP = "#2f0f36";
-const PEACH = "#ffc79f";
 const PALE = "#fff6ea";
 const CORAL = "#d93f5f";
 const BLUSH = "#ffe2cd";
@@ -30,92 +29,10 @@ const say = (ctx: Ctx, text: string, x: number, y: number, fill: string, align: 
   ctx.textBaseline = "middle";
   ctx.fillText(text, x, y);
 };
-/** Something that comes in from just below. */
-const rise = (ctx: Ctx, u: number, draw: () => void) => {
-  if (u <= 0) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp01(u * 1.6);
-  ctx.translate(0, (1 - out(clamp01(u))) * 34);
-  draw();
-  ctx.restore();
-};
-
 /** Under a film, until its first picture is here. */
 const blank: Draw = (ctx) => {
   ctx.fillStyle = BLUSH;
   ctx.fillRect(0, 0, SIZE.w, SIZE.h);
-};
-
-/** Dark until the highlighter has been over it. */
-const mixed = (s: number, k: number) => (s > 3.4 + k * 0.5 ? "#fff" : DEEP);
-
-/** What someone says, and what the robo-advisor hears. */
-const talk: Draw = (ctx, s, d) => {
-  ctx.fillStyle = PEACH;
-  ctx.fillRect(0, 0, SIZE.w, SIZE.h);
-  const lines = [
-    [{ t: "I’m " }, { t: "34", k: 0 }, { t: " and I can put away" }],
-    [{ t: "about " }, { t: "600 a month", k: 1 }, { t: ". I’d love" }],
-    [{ t: "to stop working at " }, { t: "60", k: 2 }, { t: "." }],
-  ];
-  const fields = ["Age", "Saves", "Retires at"];
-  const values = ["34", "600 a month", "60"];
-  type(ctx, 44, 600);
-  let n = 0;
-  const shown = span(s, 0.2, 3) * 82;
-  const from: [number, number][] = [];
-  lines.forEach((line, row) => {
-    let x = 48;
-    const y = 84 + row * 64;
-    for (const part of line) {
-      const text = part.t.slice(0, Math.max(0, Math.floor(shown - n)));
-      n += part.t.length;
-      type(ctx, 44, 600);
-      const w = ctx.measureText(part.t).width;
-      const k = (part as { k?: number }).k;
-      if (k !== undefined) {
-        from[k] = [x, y];
-        const u = smooth(span(s, 3.2 + k * 0.5, 3.6 + k * 0.5));
-        if (u) box(ctx, x - 5, y - 30, (w + 10) * u, 58, 10, CORAL);
-      }
-      say(ctx, text, x, y, k === undefined ? DEEP : mixed(s, k));
-      x += w;
-    }
-  });
-  fields.forEach((f, k) => {
-    const x = 48 + k * 318;
-    rise(ctx, span(s, 3 + k * 0.12, 3.6 + k * 0.12), () => {
-      box(ctx, x, 276, 294, 104, 16, DEEP);
-      type(ctx, 22, 500);
-      say(ctx, f, x + 22, 304, PEACH);
-    });
-    const go = smooth(span(s, 3.6 + k * 0.5, 4.5 + k * 0.5));
-    if (go) {
-      type(ctx, mix(44, 34, go), 700);
-      say(ctx, values[k], mix(from[k][0], x + 22, go), mix(from[k][1], 348, go) - Math.sin(go * Math.PI) * 26, PALE);
-    }
-  });
-  // Then the futures it was asked about.
-  const grow = span(s, 6, Math.min(d - 1, 10.5));
-  if (grow > 0) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(48, 396, 928 * grow, 230);
-    ctx.clip();
-    for (let i = 0; i < 26; i++) {
-      ctx.beginPath();
-      let y = 0;
-      for (let k = 0; k <= 60; k++) {
-        y += 0.8 + (i / 26) * 2.9 + (chance(i, k) - 0.5) * 9;
-        ctx[k ? "lineTo" : "moveTo"](48 + (k / 60) * 928, 606 - Math.max(0, y));
-      }
-      ctx.strokeStyle = i > 8 ? DEEP : "#d93f5f";
-      ctx.globalAlpha = 0.6;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
 };
 
 /** Votes landing, from everywhere at once. */
@@ -268,7 +185,7 @@ const inside: Draw = (ctx, s) => {
   ctx.restore();
 };
 
-export const SCREENS: readonly Draw[] = [blank, talk, polls, lab, inside];
+export const SCREENS: readonly Draw[] = [blank, blank, polls, lab, inside];
 
 export function drawScreen(canvas: HTMLCanvasElement, i: number, s: number, d: number) {
   const ctx = canvas.getContext("2d");

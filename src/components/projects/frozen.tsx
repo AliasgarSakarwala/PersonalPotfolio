@@ -256,7 +256,7 @@ function Picture({ i, clock }: { i: number; clock: Clock }) {
     paint.current!.color.lerpColors(DIM, LIT, lit);
     const reel = film.current;
     if (reel) {
-      if (clock.tour >= 0) reel.load();
+      if (clock.tour >= Math.max(0, from - 30)) reel.load();
       const near = clock.tour > from + FILM.wait && clock.tour < leave + 1.6;
       const held = near && !!document.querySelector(".projects[data-paused]");
       reel.play(near && !held, near && !there.current);

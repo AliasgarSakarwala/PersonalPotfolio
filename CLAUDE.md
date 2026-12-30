@@ -172,6 +172,10 @@ Next.js (App Router), TypeScript, Tailwind CSS 4, React Three Fiber, drei, GSAP.
   continuous shot: hard cuts are out, waiting is sped up instead of cut, joins sit where both sides look the same, cards slide,
   pages melt, a mouse-wheel scroll is rebuilt as a glide, and the camera only makes a few slow moves. Keep clicks and typing
   under twice real speed, and anything to read at real speed.
+- The Luka Agent (his own project, an AI version of Luka Dončić) is second, about 45 seconds. A chat needs a different kind of
+  film: the header and the typing box stay docked, and the conversation scrolls between them, with replies that write
+  themselves out. No camera moves at all. Its words must always say that it is AI and not the real person. It took the place of
+  the robo-advisor, which already has its own story on the Research page.
 - `film.ts` plays them on their own time, not on the scroll. A film starts once the view has arrived, and autoplay never moves
   on before it has ended (`until`), then stays on its last picture for `FILM.stay` (six seconds, three felt rushed to him), so end on something worth resting on. It does not loop, or it would look cut
   off. They stop with Space and when the view leaves.

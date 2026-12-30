@@ -39,13 +39,17 @@ export const PROJECTS: readonly Project[] = [
     link: { say: "See the code", to: "https://github.com/AliasgarSakarwala/community-engagent" },
   },
   {
-    name: "Robo-advisor, minus the forms",
-    line: "Planning your retirement by talking about your life.",
-    said: [
-      "You tell it about yourself in plain English, and an LLM turns that into what my robo-advisor needs to know.",
-      "It runs on public data, because the real clients’ data stays private.",
+    name: "The Luka Agent",
+    line: "My favourite player won’t text me back, so I built one who does.",
+    said: ["Ask about his 73-point night or how to fix your own game, and he answers like he just walked off the court. He sticks to things that really happened, and when you say bye, so does he. It’s AI, so the real Luka is still ignoring me."],
+    skills: [
+      { name: "Full-stack", level: 9 },
+      { name: "RAG", level: 9 },
+      { name: "NLP", level: 8 },
+      { name: "React", level: 8 },
     ],
-    built: "Applied Machine Learning at Columbia. Python, Gemini",
+    film: { name: "luka", long: 44.9, shows: "Someone chats with an AI Luka Dončić. He says who he is, looks back on his 73-point game against Atlanta, gives tips on getting better, then says goodbye and the chat closes." },
+    link: { say: "See the code", to: "https://github.com/AliasgarSakarwala/The-Luka-agent" },
   },
   {
     name: "Polls for any app",
